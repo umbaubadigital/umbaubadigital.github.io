@@ -231,7 +231,7 @@
               try {
                 var r = await enviar("/portal/decidir", { sessao: sessao, cliente: clienteId, protocolo: p.protocolo, decisao: x[0] });
                 if (!r.ok) throw r;
-                await abrirCliente({ id: clienteId }); ir("ped");
+                await abrirCliente({ id: clienteId }); ir("ped"); mostrar(okc, (x[0] === "aprovar" ? "Orçamento aprovado. " : "Orçamento recusado. ") + (r.dados && r.dados.emailEnviado ? "Enviamos uma confirmação para " + r.dados.email + "." : "O Bruno foi avisado."));
               } catch (e) { ac.querySelectorAll("button").forEach(function (o) { o.disabled = false; }); mostrar(okc, "Não conseguimos registrar agora. Tente de novo em instantes."); }
             });
             ac.appendChild(b);
@@ -409,7 +409,7 @@
       try {
         var r = await enviar("/pedido", dados);
         if (!r.ok) throw r;
-        okc.textContent = "Pedido enviado. Número: " + (r.dados.protocolo || "") + ". Você acompanha o andamento aqui.";
+        okc.textContent = "Pedido enviado! Número: " + (r.dados.protocolo || "") + ". " + (r.dados.emailEnviado ? "Enviamos uma confirmação para " + r.dados.email + ". " : "") + "Em breve retornaremos o contato. Você acompanha o andamento aqui.";
         okc.hidden = false;
         // o KV pode levar até 1 minuto para listar o pedido novo: mostramos já, sem buscar de novo
         if (estado) {
@@ -419,6 +419,7 @@
         fc.reset(); fc.elements.quantidade.value = 1;
         if (estado) desenhar();
         ir("ped");
+        okc.tabIndex = -1; okc.focus(); if (okc.scrollIntoView) okc.scrollIntoView({ block: "center", behavior: "smooth" });
       } catch (r) {
         var msg = "Não conseguimos enviar agora. Tente de novo em instantes ou chame o Bruno no WhatsApp.";
         if (r && (r.status === 401 || r.status === 403)) msg = "Sua sessão expirou. Saia e entre de novo com o seu e-mail.";

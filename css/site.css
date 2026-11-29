@@ -367,7 +367,7 @@ a:hover>.mais-link svg,.mais-link:hover svg{transform:translateX(4px)}
 .cli-card .formd{max-width:480px}
 .fnota{font-size:.88rem;color:var(--suave);margin-top:6px}
 .fnota a{text-decoration:underline}
-.ok-linha{background:#eaf3e6;color:#1f3d1a;border-radius:16px;padding:12px 16px;font-size:.93rem}
+.ok-linha{background:#eaf3e6;color:#1f3d1a;border-radius:16px;padding:14px 18px;font-size:1rem;line-height:1.5;border-left:5px solid #28561f}.ok-linha:focus{outline:2px solid #28561f;outline-offset:2px}
 .sair,.btn-t{background:transparent;border:1px solid rgba(3,29,28,.3);border-radius:999px;padding:10px 20px;font:600 .9rem var(--sans);color:var(--folhagem);cursor:pointer}
 .sair:hover,.btn-t:hover{background:rgba(3,29,28,.06)}
 #outro-email{border:0;text-decoration:underline;padding:10px 6px}
