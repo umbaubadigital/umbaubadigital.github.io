@@ -157,6 +157,7 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             <button type="button" class="tabbtn" role="tab" id="t-inicio" aria-controls="p-inicio" aria-selected="true" data-aba="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span class="rot-t">Início</span></button>
             <button type="button" class="tabbtn" role="tab" id="t-apr" aria-controls="p-apr" aria-selected="false" tabindex="-1" data-aba="apr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span class="rot-t">Aprovações</span><span class="cont" id="cont-apr" hidden></span></button>
             <button type="button" class="tabbtn" role="tab" id="t-ped" aria-controls="p-ped" aria-selected="false" tabindex="-1" data-aba="ped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rot-t">Solicitações</span><span class="cont" id="cont-ped" hidden></span></button>
+            <button type="button" class="tabbtn" role="tab" id="t-reu" aria-controls="p-reu" aria-selected="false" tabindex="-1" data-aba="reu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="rot-t">Próximas reuniões</span><span class="cont" id="cont-reu" hidden></span></button>
             <button type="button" class="tabbtn" role="tab" id="t-arq" aria-controls="p-arq" aria-selected="false" tabindex="-1" data-aba="arq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="rot-t">Arquivos</span><span class="cont" id="cont-arq" hidden></span></button>
             <button type="button" class="tabbtn" role="tab" id="t-res" aria-controls="p-res" aria-selected="false" tabindex="-1" data-aba="res"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="rot-t">Resultados</span><svg class="cad" id="cad-res" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
           </div>
@@ -165,6 +166,19 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
           <div class="painel" id="p-inicio" role="tabpanel" aria-labelledby="t-inicio">
             <p class="vazio">Aqui fica o resumo do que está acontecendo com a sua marca.</p>
             <div class="ini-cards" id="ini-cards"></div>
+            <div class="ini-dupla">
+              <section class="ini-bloco" aria-labelledby="h-ini-reu">
+                <div class="ini-bloco-topo"><h2 id="h-ini-reu">Próximas reuniões</h2><button type="button" class="btn-t" id="ini-ver-reu">Ver todas</button></div>
+                <p class="vazio" id="ini-reu-vazio" hidden>Nenhuma reunião marcada por enquanto.</p>
+                <ul class="peds" id="ini-reu"></ul>
+                <div class="ini-agenda" id="ini-agenda" hidden><button type="button" class="btn-p" id="baixar-ics">Sincronizar com a minha agenda (.ics)</button><small>Funciona no Google Agenda, Apple e Outlook.</small></div>
+              </section>
+              <section class="ini-bloco" aria-labelledby="h-ini-sol">
+                <div class="ini-bloco-topo"><h2 id="h-ini-sol">Atualizações das solicitações</h2><button type="button" class="btn-t" id="ini-ver-sol">Ver todas</button></div>
+                <p class="vazio" id="ini-sol-vazio" hidden>Você ainda não enviou solicitações.</p>
+                <ul class="peds" id="ini-sol"></ul>
+              </section>
+            </div>
             <div class="uso" id="uso-inicio"></div>
           </div>
           <div class="painel" id="p-apr" role="tabpanel" aria-labelledby="t-apr" hidden>
@@ -199,6 +213,10 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
               <button class="btn btn-escuro" id="env-cliente" type="submit" style="justify-self:start">Enviar pedido<span class="s"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></button>
               <p class="fnota">Os dados enviados aqui servem só para atender o seu pedido e ficam guardados por até 180 dias.</p>
             </form>
+          </div>
+          <div class="painel" id="p-reu" role="tabpanel" aria-labelledby="t-reu" hidden>
+            <p class="vazio" id="reu-vazio" hidden>Nenhuma reunião marcada por enquanto. Quando o Bruno agendar, ela aparece aqui com data, horário e link.</p>
+            <ul class="peds" id="lista-reu"></ul>
           </div>
           <div class="painel" id="p-arq" role="tabpanel" aria-labelledby="t-arq" hidden>
             <p class="vazio" id="arq-vazio" hidden>Ainda não há arquivos aqui. Quando a sua marca estiver pronta, os links aparecem nesta lista.</p>
