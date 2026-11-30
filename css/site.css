@@ -482,6 +482,15 @@ a:hover>.mais-link svg,.mais-link:hover svg{transform:translateX(4px)}
 .btn-p:hover{transform:translateY(-1px)}
 .apr-dir{display:grid;gap:10px;justify-items:end;flex:none}
 .ini-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ini-dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.ini-bloco{min-width:0}
+.ini-bloco-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.ini-bloco-topo h2{font:600 1.05rem var(--sans);margin:0}
+.ini-bloco-topo .btn-t{padding:6px 14px;font-size:.8rem}
+.ini-bloco .peds li{padding:14px 16px;flex-wrap:wrap}
+.ini-agenda{display:grid;gap:6px;justify-items:start;margin-top:12px}
+.ini-agenda small{color:#66584a}
+.apr-dir .btn-t,.apr-dir .btn-s{padding:7px 14px;font-size:.82rem}
 .ini-card{text-align:left;border:0;cursor:pointer;background:#fff;border-radius:24px;padding:18px 20px;display:grid;gap:4px;font-family:var(--sans);color:var(--folhagem);box-shadow:0 10px 24px -18px rgba(3,29,28,.5);transition:transform .25s var(--ease)}
 .ini-card:hover{transform:translateY(-3px)}
 .ini-card span{font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tronco)}
@@ -498,7 +507,7 @@ a:hover>.mais-link svg,.mais-link:hover svg{transform:translateX(4px)}
 @media (max-width:820px){
   .tabs{display:flex;overflow-x:auto;position:static}
   .tabbtn{white-space:nowrap}
-  .ini-cards{grid-template-columns:1fr}
+  .ini-cards,.ini-dupla{grid-template-columns:1fr}
   .apr-dir{justify-items:start}
   .peds li{flex-direction:column}
 }

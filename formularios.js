@@ -101,7 +101,7 @@
     var ORDEM = ["posts", "reels", "stories"];
 
     /* menu da área (verde, em vidro): Início, Aprovações, Solicitações, Arquivos, Resultados. "Novo pedido" é uma tela dentro de Solicitações */
-    var ABAS = ["inicio", "apr", "ped", "novo", "arq", "res"], MENU = ["inicio", "apr", "ped", "arq", "res"], DONO = { novo: "ped" };
+    var ABAS = ["inicio", "apr", "ped", "novo", "reu", "arq", "res"], MENU = ["inicio", "apr", "ped", "reu", "arq", "res"], DONO = { novo: "ped" };
     function ir(aba, foco) {
       ABAS.forEach(function (a) { $("p-" + a).hidden = a !== aba; });
       var ativo = DONO[aba] || aba;
@@ -199,6 +199,52 @@
     }
     ["tipo", "quantidade"].forEach(function (n) { fc.elements[n].addEventListener("input", avisoPacote); fc.elements[n].addEventListener("change", avisoPacote); });
 
+    /* reuniões: texto da data e botões para a agenda (Google Agenda por link; .ics para qualquer agenda). Duração padrão: 1 hora. */
+    function dataReuniao(r) {
+      var p3 = String(r.data).split("-"), dt = new Date(+p3[0], +p3[1] - 1, +p3[2]);
+      return dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) + (r.hora ? " às " + r.hora : "");
+    }
+    function stampReu(r, extraH) {
+      var dia = String(r.data).replace(/-/g, ""), hm = /^\d{2}:\d{2}$/.test(r.hora || "") ? r.hora : "";
+      if (!hm) return { dia: true, ini: dia };
+      var h = +hm.slice(0, 2) + (extraH || 0), mi = hm.slice(3);
+      if (h > 23) { h = 23; mi = "59"; }
+      return { dia: false, ini: dia + "T" + hm.replace(":", "") + "00", fim: dia + "T" + ("0" + h).slice(-2) + mi + "00" };
+    }
+    function linkGoogle(r) {
+      var a = stampReu(r, 0), b = stampReu(r, 1), fim = a.dia ? a.ini : b.fim;
+      var det = (r.pauta ? r.pauta + "\n" : "") + (r.link ? r.link : "");
+      return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(r.titulo + " (Umbaúba Digital)") + "&dates=" + a.ini + "/" + fim + "&details=" + encodeURIComponent(det) + "&location=" + encodeURIComponent(r.local || r.link || "");
+    }
+    function icsTexto(lista) {
+      var esc2 = function (s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, function (c) { return "\\" + c; }); };
+      var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Umbauba Digital//Area do cliente//PT", "CALSCALE:GREGORIAN"];
+      lista.forEach(function (r, i) {
+        var a = stampReu(r, 0), b = stampReu(r, 1);
+        L.push("BEGIN:VEVENT", "UID:reuniao-" + r.data + "-" + (r.hora || "dia") + "-" + i + "@umbaubadigital.com.br", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z");
+        L.push(a.dia ? "DTSTART;VALUE=DATE:" + a.ini : "DTSTART:" + a.ini); if (!a.dia) L.push("DTEND:" + b.fim);
+        L.push("SUMMARY:" + esc2(r.titulo + " (Umbaúba Digital)"));
+        if (r.local || r.link) L.push("LOCATION:" + esc2(r.local || r.link));
+        L.push("DESCRIPTION:" + esc2((r.pauta ? r.pauta + "\n" : "") + (r.link || "")), "END:VEVENT");
+      });
+      L.push("END:VCALENDAR"); return L.join("\r\n");
+    }
+    function baixarIcs(lista) {
+      var blob = new Blob([icsTexto(lista)], { type: "text/calendar;charset=utf-8" }), u = URL.createObjectURL(blob), a = d.createElement("a");
+      a.href = u; a.download = lista.length === 1 ? "reuniao-umbauba.ics" : "reunioes-umbauba.ics"; d.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500);
+    }
+    function agendaBotoes(r, curto) {
+      var w = d.createElement("div"); w.className = "apr-dir";
+      if (r.link && !curto) { var ln = d.createElement("a"); ln.className = "btn-p"; ln.href = r.link; ln.target = "_blank"; ln.rel = "noopener noreferrer"; ln.textContent = "Abrir link da reunião"; w.appendChild(ln); }
+      var g = d.createElement("a"); g.className = curto ? "btn-t" : "btn-s"; g.href = linkGoogle(r); g.target = "_blank"; g.rel = "noopener noreferrer"; g.textContent = "Adicionar ao Google Agenda"; w.appendChild(g);
+      if (!curto) { var ic2 = d.createElement("button"); ic2.type = "button"; ic2.className = "btn-t"; ic2.textContent = "Baixar .ics"; ic2.addEventListener("click", function () { baixarIcs([r]); }); w.appendChild(ic2); }
+      return w;
+    }
+    d.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("#baixar-ics,#ini-ver-reu,#ini-ver-sol") : null; if (!t) return;
+      if (t.id === "baixar-ics") baixarIcs(estado.reunioes || []); else ir(t.id === "ini-ver-reu" ? "reu" : "ped");
+    });
+
     function desenhar() {
       var dados = estado;
       $("nome-cliente").textContent = dados.cliente || "";
@@ -264,6 +310,39 @@
         var chip = d.createElement("span"); chip.className = "chip " + (a.status === "respondido" ? "st-entregue" : "st-recebido"); chip.textContent = a.status === "respondido" ? "Respondido" : "Para aprovar";
         var ln = d.createElement("a"); ln.className = "btn-p"; ln.href = a.url; ln.target = "_blank"; ln.rel = "noopener noreferrer"; ln.textContent = a.status === "respondido" ? "Ver de novo" : "Abrir e aprovar";
         dir.appendChild(chip); dir.appendChild(ln); li.appendChild(esq); li.appendChild(dir); lap.appendChild(li);
+      });
+      // próximas reuniões
+      var reu = dados.reunioes || [], lre = $("lista-reu"); lre.innerHTML = ""; $("reu-vazio").hidden = !!reu.length;
+      contador("cont-reu", reu.length);
+      reu.forEach(function (r) {
+        var li = d.createElement("li"), esq = d.createElement("div"); esq.className = "ped-esq";
+        var t = d.createElement("b"); t.textContent = r.titulo;
+        var m = d.createElement("span"); m.className = "ped-modelo";
+        m.textContent = dataReuniao(r);
+        esq.appendChild(t); esq.appendChild(m);
+        if (r.local) { var lc = d.createElement("small"); lc.className = "ped-meta"; lc.textContent = r.local; esq.appendChild(lc); }
+        if (r.pauta) { var pa = d.createElement("p"); pa.className = "ped-desc"; pa.textContent = r.pauta; esq.appendChild(pa); }
+        li.appendChild(esq);
+        li.appendChild(agendaBotoes(r));
+        lre.appendChild(li);
+      });
+      // início: reuniões (3 próximas) e últimas atualizações das solicitações
+      var ir2 = $("ini-reu"); ir2.innerHTML = ""; $("ini-reu-vazio").hidden = !!reu.length; $("ini-agenda").hidden = !reu.length;
+      reu.slice(0, 3).forEach(function (r) {
+        var li = d.createElement("li"), esq = d.createElement("div"); esq.className = "ped-esq";
+        var t = d.createElement("b"); t.textContent = r.titulo;
+        var m = d.createElement("span"); m.className = "ped-modelo"; m.textContent = dataReuniao(r);
+        esq.appendChild(t); esq.appendChild(m); li.appendChild(esq); li.appendChild(agendaBotoes(r, true)); ir2.appendChild(li);
+      });
+      var is = $("ini-sol"); is.innerHTML = ""; var ps = (dados.pedidos || []).slice(0, 4); $("ini-sol-vazio").hidden = !!ps.length;
+      ps.forEach(function (p) {
+        var li = d.createElement("li"), esq = d.createElement("div"); esq.className = "ped-esq";
+        var t = d.createElement("b"); t.textContent = p.resumo || (p.descricao ? String(p.descricao).slice(0, 60) : p.tipo);
+        var mt = d.createElement("small"); mt.className = "ped-meta"; mt.textContent = p.tipo + " · enviado em " + dataHoraBR(p.recebidoEm);
+        esq.appendChild(t); esq.appendChild(mt);
+        if (p.nota) { var nt = d.createElement("p"); nt.className = "ped-nota"; nt.textContent = "Recado da Umbaúba: " + p.nota; esq.appendChild(nt); }
+        var chip = d.createElement("span"); chip.className = "chip ped-status " + (CLASSE[p.status] || "st-recebido"); chip.textContent = p.status || "Recebido";
+        li.appendChild(esq); li.appendChild(chip); is.appendChild(li);
       });
       // resultados (relatórios de métricas): só para quem tem o recurso no plano; os outros veem o aviso
       var lib = !!(dados.recursos && dados.recursos.resultados);
