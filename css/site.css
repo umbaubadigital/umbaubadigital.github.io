@@ -400,7 +400,7 @@ a:hover>.mais-link svg,.mais-link:hover svg{transform:translateX(4px)}
 .ped-esq summary{cursor:pointer;font-size:.86rem;font-weight:600;color:var(--folha);padding:4px 0;font-family:var(--sans)}
 .ped-esq details{padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 .chip{flex:none;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:999px}
-.st-recebido{background:#f4ecd8;color:#6b4f1a}.st-producao{background:#dfe9f5;color:#1f4a7a}.st-entregue{background:#dcefdc;color:#1f5a2a}.st-aguarda{background:#f8e3d2;color:#8a3d12}
+.st-recebido{background:#f4ecd8;color:#6b4f1a}.st-producao{background:#dfe9f5;color:#1f4a7a}.st-entregue{background:#dcefdc;color:#1f5a2a}.st-aguarda{background:#f8e3d2;color:#8a3d12}.st-cancelado{background:#e6e3dc;color:#5a554b;text-decoration:line-through}.ped-cancelar{margin-top:8px;padding:6px 14px;font-size:.82rem}
 .btn-s{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:transparent;color:#0d3b35;border:1px solid #0d3b35;border-radius:999px;padding:10px 18px;font:600 .9rem var(--sans);cursor:pointer}
 .btn-s:hover{background:rgba(13,59,53,.08)}
 .ped-nota{margin:.4rem 0 0;font-size:.9rem;color:#3b4a49}.ped-acoes{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
@@ -778,6 +778,47 @@ details.vidro-claro{border-radius:0;padding:0}
 
 /* 22/11: sem linha acima do titulo nos fechamentos verdes */
 .fundo.final .vidro:not(.ph-in),.fundo.sec .vidro.historia{border-top:0;padding-top:0}
+
+/* área do cliente: mais respiro e contraste (30/11/2026): fundo da coluna de conteúdo mais escuro que os cartões, bordas visíveis, textos mais fortes */
+.cli-card{--suave:rgba(3,29,28,.86)}
+.cli-card .conteudo{background:#ece3d1;border-radius:34px;padding:clamp(18px,3vw,32px);border:1px solid rgba(83,60,39,.18)}
+.cli-card .painel{gap:28px}
+.cli-card .painel>.vazio:first-child{font-size:1.02rem;color:#2a3b39;margin:0}
+.vazio{color:#2f3f3d;font-size:1rem;line-height:1.55}
+.peds,.arqs{gap:16px}
+.peds li,.arqs li a,.ini-card,.res-card,.uso{background:#fffdf8;border:1px solid rgba(83,60,39,.2);box-shadow:0 2px 3px rgba(60,40,10,.08),0 16px 26px -20px rgba(60,40,10,.5)}
+.peds li{padding:22px 24px;gap:22px}
+.ped-esq{gap:8px}
+.ped-esq b{font-size:1.12rem;line-height:1.35}
+.ped-modelo{font-size:.95rem;color:#4a3320}
+.ped-meta{font-size:.9rem;color:#33423f}
+.ped-desc,.ped-nota{font-size:.98rem;line-height:1.55;color:#22302e}
+.chip{font-size:.8rem;padding:8px 14px}
+.ini-cards{gap:18px}
+.ini-card{padding:22px 24px;gap:8px}
+.ini-card span{font-size:.82rem;color:#4a3320}
+.ini-card small{font-size:.92rem;color:#2f3f3d}
+.ini-dupla{gap:28px;margin-top:6px}
+.ini-bloco-topo{margin-bottom:16px}
+.ini-bloco-topo h2{font:600 1.2rem var(--sans);color:#031d1c}
+.ini-bloco .peds li{padding:18px 20px}
+.ini-agenda{margin-top:18px;gap:8px}
+.ini-agenda small{color:#33423f;font-size:.9rem}
+.uso{padding:24px 26px;gap:14px}
+.uso-linha{font-size:1rem}
+.res-card{padding:26px 28px;gap:16px}
+.res-grade{gap:14px}
+.apr-dir{gap:12px}
+.apr-dir .btn-t,.apr-dir .btn-s{padding:9px 16px;font-size:.9rem}
+.btn-t,.btn-s{border-color:rgba(3,29,28,.55)}
+.ped-acoes{gap:.75rem;margin-top:.9rem}
+.ped-cancelar{margin-top:12px}
+.tabs{gap:8px}
+.tabbtn{padding:15px 18px;font-size:1.02rem}
+.campo label,.cli-card .formd label{font-size:.95rem;color:#1f2e2c}
+.cli-card input,.cli-card select,.cli-card textarea{background:#fffdf8;border:1px solid rgba(3,29,28,.4)}
+.ok-linha{font-size:1.02rem}
+@media (max-width:820px){.cli-card .conteudo{padding:16px;border-radius:26px}.cli-card .painel{gap:22px}.peds li{padding:18px}.ini-dupla{gap:24px}}
 
 
 /* =====================================================================

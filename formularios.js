@@ -91,7 +91,7 @@
     var sLogin = $("s-login"), sArea = $("s-area");
     var erroLogin = $("erro-login"), btnLogin = $("env-login");
     var fc = $("f-cliente"), errc = $("erro-cliente"), okc = $("ok-ped"), btc = $("env-cliente");
-    var CLASSE = { "Recebido": "st-recebido", "Em produção": "st-producao", "Entregue": "st-entregue", "Orçamento enviado": "st-aguarda", "Aguardando você": "st-aguarda", "Orçamento aprovado": "st-producao", "Orçamento recusado": "st-recebido" };
+    var CLASSE = { "Cancelado": "st-cancelado", "Recebido": "st-recebido", "Em produção": "st-producao", "Entregue": "st-entregue", "Orçamento enviado": "st-aguarda", "Aguardando você": "st-aguarda", "Orçamento aprovado": "st-producao", "Orçamento recusado": "st-recebido" };
     var TZ = "America/Sao_Paulo";
     // modelos que contam no pacote do mês (os outros tipos, como ajuste ou dúvida, não contam)
     var CAT = { "Post": "posts", "Carrossel": "posts", "Post ou carrossel": "posts", "Reel": "reels", "Story": "stories" };
@@ -136,7 +136,7 @@
       var agora = chaveMes(new Date().toISOString()), u = { grupos: { posts: 0, reels: 0, stories: 0 }, modelos: {} };
       ((estado && estado.pedidos) || []).forEach(function (p) {
         var cat = CAT[p.tipo];
-        if (!cat || chaveMes(p.recebidoEm) !== agora) return;
+        if (!cat || p.status === "Cancelado" || chaveMes(p.recebidoEm) !== agora) return;
         var q = p.quantidade || 1;
         u.grupos[cat] += q; u.modelos[p.tipo] = (u.modelos[p.tipo] || 0) + q;
       });
@@ -248,7 +248,7 @@
     function desenhar() {
       var dados = estado;
       $("nome-cliente").textContent = dados.cliente || "";
-      contador("cont-ped", (dados.pedidos || []).length);
+      contador("cont-ped", (dados.pedidos || []).filter(function (p) { return p.status !== "Cancelado"; }).length);
       contador("cont-arq", (dados.arquivos || []).length);
       desenharUso($("uso-ped")); desenharUso($("uso-novo"));
       var ul = $("lista-ped"); ul.innerHTML = "";
@@ -283,6 +283,22 @@
             ac.appendChild(b);
           });
           esq.appendChild(ac);
+        }
+        var st0 = p.status || "Recebido";
+        if (st0 === "Recebido" || st0 === "Orçamento enviado") {
+          var cx = d.createElement("button"); cx.type = "button"; cx.className = "btn-t ped-cancelar"; cx.textContent = "Cancelar solicitação";
+          cx.addEventListener("click", async function () {
+            if (!cx.dataset.sure) { cx.dataset.sure = "1"; cx.textContent = "Confirmar: cancelar este pedido? Não dá para desfazer."; return; }
+            cx.disabled = true;
+            try {
+              var rc = await enviar("/portal/cancelar", { sessao: sessao, cliente: clienteId, protocolo: p.protocolo });
+              if (!rc.ok) throw rc;
+              await abrirCliente({ id: clienteId }); ir("ped"); mostrar(okc, "Pedido cancelado." + (rc.dados && rc.dados.emailEnviado ? " Enviamos uma confirmação para " + rc.dados.email + "." : " O Bruno foi avisado."));
+            } catch (e) { cx.disabled = false; delete cx.dataset.sure; cx.textContent = "Cancelar solicitação"; mostrar(okc, (e && e.status === 409) ? "Este pedido já está em andamento. Fale com o Bruno para cancelar." : "Não conseguimos cancelar agora. Tente de novo em instantes."); }
+          });
+          esq.appendChild(cx);
+        } else if (st0 === "Em produção" || st0 === "Orçamento aprovado" || st0 === "Aguardando você") {
+          var ob = d.createElement("small"); ob.className = "ped-meta"; ob.textContent = "Para cancelar, fale com o Bruno."; esq.appendChild(ob);
         }
         var chip = d.createElement("span"); chip.className = "chip ped-status " + (CLASSE[p.status] || "st-recebido"); chip.textContent = p.status || "Recebido";
         li.appendChild(esq); li.appendChild(chip);
@@ -362,7 +378,7 @@
       });
       // início: três cartões e o pacote do mês
       var ic = $("ini-cards"); ic.innerHTML = "";
-      var andamento = (dados.pedidos || []).filter(function (p) { return p.status !== "Entregue"; }).length;
+      var andamento = (dados.pedidos || []).filter(function (p) { return p.status !== "Entregue" && p.status !== "Cancelado"; }).length;
       function cartao(titulo, valor, texto, destino) {
         var b = d.createElement("button"); b.type = "button"; b.className = "ini-card";
         var s = d.createElement("span"); s.textContent = titulo; var v = d.createElement("b"); v.textContent = valor; var t = d.createElement("small"); t.textContent = texto;
