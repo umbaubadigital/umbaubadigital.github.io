@@ -253,7 +253,7 @@
     });
 
     /* ---------- aprovações em grade (como o feed do Instagram) ---------- */
-    var FORMATO_ROT = { post: "Post", carrossel: "Carrossel", reel: "Reel", story: "Story" };
+    var FORMATO_ROT = { post: "Post", carrossel: "Carrossel", reel: "Reel", story: "Story", documento: "Documento" };
     var ST_ROT = { pendente: "Pendente", aprovado: "Aprovado", ajuste: "Ajuste", agendada: "Agendada", publicada: "Publicada" };
     var ST_LONGO = { pendente: "Aguardando a sua resposta", aprovado: "Você aprovou", ajuste: "Você pediu ajuste", agendada: "Já agendada", publicada: "Já publicada" };
     var SVG0 = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">';
@@ -262,6 +262,7 @@
       reel: SVG0 + '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>',
       story: SVG0 + '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.4"/><circle cx="12" cy="12" r="3"/></svg>',
       post: SVG0 + '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+      documento: SVG0 + '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
       pendente: SVG0 + '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
       aprovado: SVG0 + '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
       ajuste: SVG0 + '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>',
@@ -275,6 +276,7 @@
     function mesAtual() { var ms = mesesPecas(); return ms.filter(function (m) { return m.mesSlug === gradeMes; })[0] || ms[0] || null; }
     function ehVideoDireto(u) { try { return /\.(mp4|webm|mov|m4v)$/.test(new URL(u).pathname.toLowerCase()); } catch (e) { return false; } }
     function quando(p) {
+      if (p.formato === "documento") return "Documento de estratégia para aprovação. Não é uma peça de conteúdo e não entra no seu pacote.";
       if (!p.data) return "Data de publicação a combinar";
       var x = String(p.data).split("-"), dt = new Date(+x[0], +x[1] - 1, +x[2]);
       return "Publicação prevista: " + dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) + (p.hora ? " às " + p.hora : "");
@@ -296,25 +298,28 @@
         sel.addEventListener("change", function () { gradeMes = sel.value; desenharGrade(); });
         lb.appendChild(sel); box.appendChild(lb);
       }
-      var ativas = m.pecas.filter(ehAtiva), resp = ativas.filter(function (p) { return p.status !== "pendente"; });
+      // documentos (estratégia, plano) não são peças de conteúdo: ficam numa seção própria e não entram em nenhuma contagem
+      var normais = m.pecas.filter(function (p) { return p.formato !== "documento"; }), temNormais = normais.length > 0;
+      var ativas = normais.filter(ehAtiva), resp = ativas.filter(function (p) { return p.status !== "pendente"; });
       var topo = el("div", "grade-topo");
       topo.appendChild(el("h3", "", m.titulo || m.mes));
       topo.appendChild(el("p", "grade-cont", resp.length + " de " + ativas.length + " respondidas"));
-      box.appendChild(topo);
-      var barra = el("div", "barra"); var bi = d.createElement("i"); bi.style.width = (ativas.length ? Math.round(resp.length / ativas.length * 100) : 0) + "%"; barra.appendChild(bi); box.appendChild(barra);
-      var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
-      m.pecas.forEach(function (p, i) {
+      if (temNormais) box.appendChild(topo);
+      var barra = el("div", "barra"); var bi = d.createElement("i"); bi.style.width = (ativas.length ? Math.round(resp.length / ativas.length * 100) : 0) + "%"; barra.appendChild(bi); if (temNormais) box.appendChild(barra);
+      function itemPeca(p, i) {
         var s = stDe(p), li = d.createElement("li"), b = el("button", "peca st-" + s);
         b.type = "button"; b.setAttribute("data-pid", p.id);
-        b.setAttribute("aria-label", "Peça " + p.titulo + ", " + (FORMATO_ROT[p.formato] || "Post") + ", " + (ST_LONGO[s] || s).toLowerCase() + ". Abrir.");
+        b.setAttribute("aria-label", (p.formato === "documento" ? "Documento " : "Peça ") + p.titulo + ", " + (FORMATO_ROT[p.formato] || "Post") + ", " + (ST_LONGO[s] || s).toLowerCase() + ". Abrir.");
         var img = d.createElement("img"); img.src = p.capa; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 1080; img.height = 1350;
         b.appendChild(img);
         var f = p.formato || "post"; b.appendChild(selo("bd-f", f, (FORMATO_ROT[f] || "Post")));
         b.appendChild(selo("bd-s", s, ST_ROT[s] || s));
         b.addEventListener("click", function () { abrirPeca(m.mesSlug, i, b); });
-        li.appendChild(b); ul.appendChild(li);
-      });
-      box.appendChild(ul);
+        li.appendChild(b); return li;
+      }
+      var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
+      m.pecas.forEach(function (p, i) { if (p.formato !== "documento") ul.appendChild(itemPeca(p, i)); });
+      if (temNormais) box.appendChild(ul);
       // enviar a revisão: só avisa o Bruno; as respostas continuam editáveis
       var rev = m.revisao, rod = el("div", "grade-rod");
       var nota = el("p", "fnota");
@@ -323,7 +328,17 @@
       var bt = el("button", "btn-p", rev && rev.enviadoEm ? (rev.alterado ? "Enviar revisão de novo" : "Revisão enviada") : "Enviar revisão");
       bt.type = "button"; bt.disabled = !resp.length || !!(rev && rev.enviadoEm && !rev.alterado);
       bt.addEventListener("click", function () { enviarRevisao(m, bt); });
-      rod.appendChild(bt); rod.appendChild(nota); box.appendChild(rod);
+      rod.appendChild(bt); rod.appendChild(nota); if (temNormais) box.appendChild(rod);
+      var docs = m.pecas.filter(function (p) { return p.formato === "documento"; });
+      if (docs.length) {
+        var dt = el("div", "grade-topo");
+        dt.appendChild(el("h3", "", temNormais ? "Documentos e estratégia" : (m.titulo || "Documentos e estratégia")));
+        dt.appendChild(el("p", "grade-cont", "Não fazem parte do seu pacote de conteúdo"));
+        box.appendChild(dt);
+        var ul2 = el("ul", "grade-pecas"); ul2.setAttribute("aria-label", "Documentos de " + m.mes);
+        m.pecas.forEach(function (p, i) { if (p.formato === "documento") ul2.appendChild(itemPeca(p, i)); });
+        box.appendChild(ul2);
+      }
       return pendTotal;
     }
     async function enviarRevisao(m, bt) {
@@ -415,6 +430,7 @@
     function renderPeca() {
       var m = mesAtual(), p = pecaAtual(); if (!m || !p) return;
       var s = stDe(p), f = p.formato || "post";
+      dlg.querySelector(".dlg-caixa").classList.toggle("dlg-doc", f === "documento"); // documento: imagem em largura total, para as letras ficarem legíveis
       renderMedia(p);
       var cab = $("dlg-cab"); cab.innerHTML = ""; cab.appendChild(selo("bd-f", f, FORMATO_ROT[f] || "Post")); cab.appendChild(selo("bd-s st-" + s, s, ST_LONGO[s] || s));
       $("dlg-titulo").textContent = p.titulo; $("dlg-prev").textContent = quando(p); $("dlg-leg").textContent = p.legenda || "";
@@ -439,7 +455,7 @@
           obs.appendChild(lb); obs.appendChild(ta); obs.appendChild(ct); obs.appendChild(linha);
         }
       }
-      var n = m.pecas.length; $("dlg-pos").textContent = "Peça " + (dlgIdx + 1) + " de " + n;
+      var n = m.pecas.length; $("dlg-pos").textContent = (p.formato === "documento" ? "Documento " : "Peça ") + (dlgIdx + 1) + " de " + n;
       $("dlg-ant").disabled = dlgIdx === 0; $("dlg-prox").disabled = dlgIdx >= n - 1;
     }
     async function decidir(dec, comentario) {
