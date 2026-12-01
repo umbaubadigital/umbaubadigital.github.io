@@ -850,6 +850,7 @@ html.dlg-aberto{overflow:hidden}
 .dlg-media{position:relative;background:#14201f;display:grid;place-items:center;max-height:62vh}
 .dlg-media img,.dlg-media video{display:block;width:100%;max-height:62vh;object-fit:contain;background:#14201f}
 .dlg-info{padding:18px 18px 30px;display:grid;gap:12px;align-content:start;min-width:0}
+@media (min-width:900px){.dlg-caixa.dlg-doc{max-width:1180px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,auto) minmax(0,1fr)}.dlg-caixa.dlg-doc .dlg-media{max-height:68vh}.dlg-caixa.dlg-doc .dlg-media img{height:auto;max-height:68vh}}
 @media (min-width:900px){.dlg{align-items:center;padding:28px}.dlg-caixa{max-width:980px;min-height:0;max-height:90vh;border-radius:22px;overflow:hidden;grid-template-rows:none;grid-template-columns:1.1fr 1fr}.dlg-media{max-height:none}.dlg-media img,.dlg-media video{max-height:90vh;height:100%}.dlg-info{overflow-y:auto}}
 .dlg-x{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#031d1c;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .dlg-x svg,.dlg-seta svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
