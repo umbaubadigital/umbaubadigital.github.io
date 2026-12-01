@@ -629,15 +629,22 @@
       clienteId = c.id; guardar("ub-cliente", c.id);
       estado = r.dados;
       desenhar();
+      // administrador: botão para trocar de cliente e aviso de só leitura nas áreas que não são dele
+      $("trocar").hidden = !(listaClientes.length > 1 && listaClientes.some(function (x) { return x.admin === true; })); // só administrador da Umbaúba
+      var av = $("aviso-admin");
+      av.hidden = !c.somenteLeitura;
+      if (c.somenteLeitura) av.textContent = "Modo administrador: você está vendo a área de " + c.nome + (c.ativo === false ? ", que ainda está desligada para o cliente" : "") + ". Só leitura: aprovar, recusar e pedir ficam com o cliente.";
       sLogin.hidden = true; sArea.hidden = false;
       ir("inicio");
     }
+    var listaClientes = [];
     function escolher(lista, preferido) {
+      listaClientes = lista;
       var pref = lista.filter(function (c) { return c.id === preferido; })[0];
       if (lista.length === 1 || pref) return abrirCliente(pref || lista[0]);
       var box = $("lista-escolha"); box.textContent = "";
       lista.forEach(function (c) {
-        var b = d.createElement("button"); b.type = "button"; b.className = "btn btn-linha"; b.textContent = c.nome;
+        var b = d.createElement("button"); b.type = "button"; b.className = "btn btn-linha"; b.textContent = c.nome + (c.admin && c.ativo === false ? " (ainda desligada para o cliente)" : "");
         b.addEventListener("click", function () { abrirCliente(c).catch(function () { mostrar(erroLogin, "Não conseguimos abrir agora. Tente de novo."); etapa("email"); }); });
         box.appendChild(b);
       });
@@ -689,6 +696,11 @@
       setTimeout(function () { b.disabled = false; }, 20000);
     });
     $("outro-email").addEventListener("click", function () { etapa("email"); });
+    $("trocar").addEventListener("click", function () {
+      guardar("ub-cliente", "");
+      sArea.hidden = true; sLogin.hidden = false;
+      escolher(listaClientes, "").catch(function () { mostrar(erroLogin, "Não conseguimos abrir agora. Tente de novo."); etapa("email"); });
+    });
     $("sair").addEventListener("click", function () {
       if (sessao) enviar("/auth/sair", { sessao: sessao }).catch(function () {});
       guardar("ub-sessao", ""); guardar("ub-cliente", ""); guardar("ub-codigo", "");
