@@ -171,6 +171,7 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
                 <div class="ini-bloco-topo"><h2 id="h-ini-reu">Próximas reuniões</h2><button type="button" class="btn-t" id="ini-ver-reu">Ver todas</button></div>
                 <p class="vazio" id="ini-reu-vazio" hidden>Nenhuma reunião marcada por enquanto.</p>
                 <ul class="peds" id="ini-reu"></ul>
+                <a class="btn-t" style="display:inline-block;margin-top:14px;text-decoration:none" href="https://calendar.app.google/3w14zvt1ZCCkNdy97" target="_blank" rel="noopener noreferrer">Agendar nova reunião</a>
                 <div class="ini-agenda" id="ini-agenda" hidden><button type="button" class="btn-p" id="baixar-ics">Sincronizar com a minha agenda (.ics)</button><small>Funciona no Google Agenda, Apple e Outlook.</small></div>
               </section>
               <section class="ini-bloco" aria-labelledby="h-ini-sol">
@@ -182,8 +183,11 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             <div class="uso" id="uso-inicio"></div>
           </div>
           <div class="painel" id="p-apr" role="tabpanel" aria-labelledby="t-apr" hidden>
-            <p class="vazio">Conteúdos do mês esperando a sua aprovação. Nada vai ao ar sem a sua resposta.</p>
+            <p class="vazio">Conteúdos do mês esperando a sua aprovação. Toque numa peça para ver, aprovar ou pedir ajuste. Nada vai ao ar sem a sua resposta.</p>
+            <p class="ok-linha" id="ok-apr" role="status" tabindex="-1" hidden></p>
+            <div id="grade-apr" hidden></div>
             <p class="vazio" id="apr-vazio" hidden>Ainda não há conteúdo para aprovar. Quando o do mês estiver pronto, ele aparece aqui.</p>
+            <h3 class="apr-ant" id="apr-ant-t" hidden>Páginas anteriores</h3>
             <ul class="peds" id="lista-apr"></ul>
           </div>
           <div class="painel" id="p-ped" role="tabpanel" aria-labelledby="t-ped" hidden>
@@ -215,6 +219,8 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             </form>
           </div>
           <div class="painel" id="p-reu" role="tabpanel" aria-labelledby="t-reu" hidden>
+            <div class="acoes-p"><a class="btn btn-escuro btn-sm" href="https://calendar.app.google/3w14zvt1ZCCkNdy97" target="_blank" rel="noopener noreferrer">Agendar nova reunião<span class="s"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a></div>
+            <p class="fnota">Para reagendar uma reunião marcada, use o botão dentro dela. Depois de escolher o novo horário, o Bruno atualiza esta lista.</p>
             <p class="vazio" id="reu-vazio" hidden>Nenhuma reunião marcada por enquanto. Quando o Bruno agendar, ela aparece aqui com data, horário e link.</p>
             <ul class="peds" id="lista-reu"></ul>
           </div>
