@@ -150,7 +150,8 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
 
     <section id="s-area" hidden>
       <div class="topo-area"><div><span class="etiqueta">Área do cliente</span><h1>Olá, <em id="nome-cliente"></em></h1></div>
-        <button type="button" class="sair" id="sair">Sair</button></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end"><button type="button" class="sair" id="trocar" hidden>Trocar de cliente</button><button type="button" class="sair" id="sair">Sair</button></div></div>
+      <p class="fnota" id="aviso-admin" role="status" hidden style="margin:-10px 0 18px"></p>
       <div class="area">
         <nav class="lateral" aria-label="Seções da área do cliente">
           <div class="tabs" role="tablist" aria-orientation="vertical">
