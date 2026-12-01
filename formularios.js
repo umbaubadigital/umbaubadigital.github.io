@@ -199,6 +199,7 @@
     }
     ["tipo", "quantidade"].forEach(function (n) { fc.elements[n].addEventListener("input", avisoPacote); fc.elements[n].addEventListener("change", avisoPacote); });
 
+    var AGENDAR_URL = "https://calendar.app.google/3w14zvt1ZCCkNdy97"; /* página de agendamento do Google Agenda do Bruno */
     /* reuniões: texto da data e botões para a agenda (Google Agenda por link; .ics para qualquer agenda). Duração padrão: 1 hora. */
     function dataReuniao(r) {
       var p3 = String(r.data).split("-"), dt = new Date(+p3[0], +p3[1] - 1, +p3[2]);
@@ -237,6 +238,12 @@
       var w = d.createElement("div"); w.className = "apr-dir";
       if (r.link && !curto) { var ln = d.createElement("a"); ln.className = "btn-p"; ln.href = r.link; ln.target = "_blank"; ln.rel = "noopener noreferrer"; ln.textContent = "Abrir link da reunião"; w.appendChild(ln); }
       var g = d.createElement("a"); g.className = curto ? "btn-t" : "btn-s"; g.href = linkGoogle(r); g.target = "_blank"; g.rel = "noopener noreferrer"; g.textContent = "Adicionar ao Google Agenda"; w.appendChild(g);
+      if (!curto) {
+        var rg = d.createElement("a"); rg.className = "btn-s"; rg.href = AGENDAR_URL; rg.target = "_blank"; rg.rel = "noopener noreferrer"; rg.textContent = "Reagendar (ver horários livres)"; w.appendChild(rg);
+        var wz = d.createElement("a"); wz.className = "btn-t"; wz.target = "_blank"; wz.rel = "noopener noreferrer"; wz.textContent = "Combinar pelo WhatsApp";
+        wz.href = "https://wa.me/5511960218383?text=" + encodeURIComponent("Oi, Bruno! Preciso reagendar a reunião \"" + r.titulo + "\" de " + dataReuniao(r) + ".");
+        w.appendChild(wz);
+      }
       if (!curto) { var ic2 = d.createElement("button"); ic2.type = "button"; ic2.className = "btn-t"; ic2.textContent = "Baixar .ics"; ic2.addEventListener("click", function () { baixarIcs([r]); }); w.appendChild(ic2); }
       return w;
     }
@@ -244,6 +251,215 @@
       var t = e.target && e.target.closest ? e.target.closest("#baixar-ics,#ini-ver-reu,#ini-ver-sol") : null; if (!t) return;
       if (t.id === "baixar-ics") baixarIcs(estado.reunioes || []); else ir(t.id === "ini-ver-reu" ? "reu" : "ped");
     });
+
+    /* ---------- aprovações em grade (como o feed do Instagram) ---------- */
+    var FORMATO_ROT = { post: "Post", carrossel: "Carrossel", reel: "Reel", story: "Story" };
+    var ST_ROT = { pendente: "Pendente", aprovado: "Aprovado", ajuste: "Ajuste", agendada: "Agendada", publicada: "Publicada" };
+    var ST_LONGO = { pendente: "Aguardando a sua resposta", aprovado: "Você aprovou", ajuste: "Você pediu ajuste", agendada: "Já agendada", publicada: "Já publicada" };
+    var SVG0 = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">';
+    var ICO = {
+      carrossel: SVG0 + '<rect x="3" y="6" width="13" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/></svg>',
+      reel: SVG0 + '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>',
+      story: SVG0 + '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.4"/><circle cx="12" cy="12" r="3"/></svg>',
+      post: SVG0 + '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+      pendente: SVG0 + '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      aprovado: SVG0 + '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
+      ajuste: SVG0 + '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>',
+      agendada: SVG0 + '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+      publicada: SVG0 + '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'
+    };
+    var gradeMes = "", dlg = null, dlgIdx = 0, dlgSlide = 0, dlgGatilho = null, dlgAjusteAberto = false;
+    function stDe(p) { return (p.situacao && p.situacao !== "ativa") ? p.situacao : p.status; }
+    function ehAtiva(p) { return !p.situacao || p.situacao === "ativa"; }
+    function mesesPecas() { return (estado && estado.pecas) || []; }
+    function mesAtual() { var ms = mesesPecas(); return ms.filter(function (m) { return m.mesSlug === gradeMes; })[0] || ms[0] || null; }
+    function ehVideoDireto(u) { try { return /\.(mp4|webm|mov|m4v)$/.test(new URL(u).pathname.toLowerCase()); } catch (e) { return false; } }
+    function quando(p) {
+      if (!p.data) return "Data de publicação a combinar";
+      var x = String(p.data).split("-"), dt = new Date(+x[0], +x[1] - 1, +x[2]);
+      return "Publicação prevista: " + dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) + (p.hora ? " às " + p.hora : "");
+    }
+    function el(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function selo(cls, st, txt) { var s = el("span", "bd " + cls); s.innerHTML = ICO[st] || ""; s.appendChild(el("span", "", txt)); return s; }
+
+    /* desenha a grade do mês escolhido e devolve quantas peças estão pendentes (para os contadores) */
+    function desenharGrade() {
+      var box = $("grade-apr"), meses = mesesPecas(); box.innerHTML = "";
+      var pendTotal = 0;
+      meses.forEach(function (m) { m.pecas.forEach(function (p) { if (ehAtiva(p) && p.status === "pendente") pendTotal++; }); });
+      box.hidden = !meses.length;
+      if (!meses.length) return 0;
+      var m = mesAtual(); gradeMes = m.mesSlug;
+      if (meses.length > 1) {
+        var lb = el("label", "grade-mes", "Mês "), sel = d.createElement("select"); sel.id = "grade-mes";
+        meses.forEach(function (x) { var o = d.createElement("option"); o.value = x.mesSlug; o.textContent = x.mes; if (x.mesSlug === gradeMes) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener("change", function () { gradeMes = sel.value; desenharGrade(); });
+        lb.appendChild(sel); box.appendChild(lb);
+      }
+      var ativas = m.pecas.filter(ehAtiva), resp = ativas.filter(function (p) { return p.status !== "pendente"; });
+      var topo = el("div", "grade-topo");
+      topo.appendChild(el("h3", "", m.titulo || m.mes));
+      topo.appendChild(el("p", "grade-cont", resp.length + " de " + ativas.length + " respondidas"));
+      box.appendChild(topo);
+      var barra = el("div", "barra"); var bi = d.createElement("i"); bi.style.width = (ativas.length ? Math.round(resp.length / ativas.length * 100) : 0) + "%"; barra.appendChild(bi); box.appendChild(barra);
+      var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
+      m.pecas.forEach(function (p, i) {
+        var s = stDe(p), li = d.createElement("li"), b = el("button", "peca st-" + s);
+        b.type = "button"; b.setAttribute("data-pid", p.id);
+        b.setAttribute("aria-label", "Peça " + p.titulo + ", " + (FORMATO_ROT[p.formato] || "Post") + ", " + (ST_LONGO[s] || s).toLowerCase() + ". Abrir.");
+        var img = d.createElement("img"); img.src = p.capa; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 1080; img.height = 1350;
+        b.appendChild(img);
+        var f = p.formato || "post"; b.appendChild(selo("bd-f", f, (FORMATO_ROT[f] || "Post")));
+        b.appendChild(selo("bd-s", s, ST_ROT[s] || s));
+        b.addEventListener("click", function () { abrirPeca(m.mesSlug, i, b); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      // enviar a revisão: só avisa o Bruno; as respostas continuam editáveis
+      var rev = m.revisao, rod = el("div", "grade-rod");
+      var nota = el("p", "fnota");
+      if (rev && rev.enviadoEm) nota.textContent = "Revisão enviada em " + dataHoraBR(rev.enviadoEm) + ". Você ainda pode mudar uma resposta" + (rev.alterado ? " (você mudou algo depois: envie de novo)." : "; se mudar, envie a revisão de novo.");
+      else nota.textContent = resp.length ? "Quando terminar, envie a revisão para o Bruno ver as respostas. Você ainda poderá mudar depois." : "Responda às peças e depois envie a revisão para o Bruno.";
+      var bt = el("button", "btn-p", rev && rev.enviadoEm ? (rev.alterado ? "Enviar revisão de novo" : "Revisão enviada") : "Enviar revisão");
+      bt.type = "button"; bt.disabled = !resp.length || !!(rev && rev.enviadoEm && !rev.alterado);
+      bt.addEventListener("click", function () { enviarRevisao(m, bt); });
+      rod.appendChild(bt); rod.appendChild(nota); box.appendChild(rod);
+      return pendTotal;
+    }
+    async function enviarRevisao(m, bt) {
+      var ok = $("ok-apr"); bt.disabled = true;
+      try {
+        var r = await enviar("/portal/revisao-concluir", { sessao: sessao, cliente: clienteId, mes: m.mes });
+        if (!r.ok) throw r;
+        m.revisao = { enviadoEm: r.dados.enviadoEm || new Date().toISOString(), aprovadas: r.dados.aprovadas, ajustes: r.dados.ajustes, pendentes: r.dados.pendentes };
+        desenharGrade();
+        mostrar(ok, "Revisão enviada: " + r.dados.aprovadas + " aprovada(s), " + r.dados.ajustes + " com pedido de ajuste e " + r.dados.pendentes + " pendente(s)." + (r.dados.emailEnviado ? " Enviamos uma confirmação para " + r.dados.email + "." : " O Bruno foi avisado.")); ok.focus();
+      } catch (e) {
+        bt.disabled = false;
+        mostrar(ok, (e && e.status === 400) ? "Responda ao menos uma peça antes de enviar a revisão." : (e && e.status === 401) ? "Sua sessão expirou. Entre de novo para enviar." : "Não conseguimos enviar agora. Tente de novo em instantes."); ok.focus();
+      }
+    }
+
+    /* janela da peça */
+    function criarDlg() {
+      if (dlg) return;
+      dlg = el("div", "dlg"); dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-labelledby", "dlg-titulo");
+      dlg.innerHTML = '<div class="dlg-caixa" tabindex="-1"><button type="button" class="dlg-x" id="dlg-x" aria-label="Fechar">' + SVG0 + '<path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<div class="dlg-media" id="dlg-media"></div><div class="dlg-info"><p class="dlg-cab" id="dlg-cab"></p><h2 id="dlg-titulo"></h2><p class="dlg-prev" id="dlg-prev"></p>' +
+        '<p class="dlg-leg" id="dlg-leg"></p><div id="dlg-obs"></div><div class="dlg-acoes" id="dlg-acoes"></div><p class="dlg-msg" id="dlg-msg" role="status" aria-live="polite"></p>' +
+        '<div class="dlg-nav"><button type="button" class="btn-t" id="dlg-ant">← Anterior</button><span id="dlg-pos"></span><button type="button" class="btn-t" id="dlg-prox">Próxima →</button></div></div></div>';
+      d.body.appendChild(dlg);
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) fecharPeca(); });
+      $("dlg-x").addEventListener("click", function () { fecharPeca(); });
+      $("dlg-ant").addEventListener("click", function () { irPeca(-1); });
+      $("dlg-prox").addEventListener("click", function () { irPeca(1); });
+      dlg.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.preventDefault(); fecharPeca(); return; }
+        if (e.key === "Tab") {
+          var fs = [].slice.call(dlg.querySelectorAll('button:not([disabled]), a[href], textarea, select, input, video[controls]')).filter(function (x) { return x.offsetParent !== null; });
+          if (!fs.length) return;
+          var a = fs[0], z = fs[fs.length - 1];
+          if (e.shiftKey && (d.activeElement === a || d.activeElement === dlg.querySelector(".dlg-caixa"))) { e.preventDefault(); z.focus(); }
+          else if (!e.shiftKey && d.activeElement === z) { e.preventDefault(); a.focus(); }
+          return;
+        }
+        var tag = (e.target.tagName || "").toLowerCase();
+        if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && tag !== "textarea" && tag !== "input" && tag !== "select" && tag !== "video") {
+          var p = pecaAtual(); if (p && (p.imagens || []).length > 1 && p.formato !== "reel") { e.preventDefault(); irSlide(e.key === "ArrowRight" ? 1 : -1); }
+        }
+      });
+      window.addEventListener("popstate", function () { if (dlg && !dlg.hidden) fecharPeca(true); });
+      var x0 = null; var md = $("dlg-media");
+      md.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      md.addEventListener("touchend", function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) irSlide(dx < 0 ? 1 : -1); });
+    }
+    function pecaAtual() { var m = mesAtual(); return m ? m.pecas[dlgIdx] : null; }
+    function abrirPeca(mesSlug, idx, gatilho) {
+      criarDlg(); gradeMes = mesSlug; dlgIdx = idx; dlgSlide = 0; dlgGatilho = gatilho; dlgAjusteAberto = false;
+      d.documentElement.classList.add("dlg-aberto"); dlg.hidden = false;
+      try { history.pushState({ peca: 1 }, ""); } catch (e) {}
+      renderPeca(); $("dlg-msg").textContent = ""; dlg.querySelector(".dlg-caixa").focus();
+    }
+    function fecharPeca(doHistorico) {
+      if (!dlg || dlg.hidden) return;
+      dlg.hidden = true; d.documentElement.classList.remove("dlg-aberto");
+      var v = dlg.querySelector("video"); if (v) v.pause();
+      if (!doHistorico) { try { if (history.state && history.state.peca) history.back(); } catch (e) {} }
+      var p = pecaAtual(), b = p && $("grade-apr").querySelector('[data-pid="' + p.id + '"]'); (b || dlgGatilho || d.body).focus();
+    }
+    function irPeca(k) { var m = mesAtual(); if (!m) return; var n = dlgIdx + k; if (n < 0 || n >= m.pecas.length) return; dlgIdx = n; dlgSlide = 0; dlgAjusteAberto = false; renderPeca(); $("dlg-msg").textContent = ""; }
+    function irSlide(k) { var p = pecaAtual(); if (!p) return; var n = (p.imagens || []).length; if (n < 2) return; dlgSlide = (dlgSlide + k + n) % n; renderMedia(p); }
+    function renderMedia(p) {
+      var md = $("dlg-media"); md.innerHTML = "";
+      var f = p.formato || "post";
+      if (f === "reel" && p.video) {
+        if (ehVideoDireto(p.video)) {
+          var v = d.createElement("video"); v.controls = true; v.playsInline = true; v.preload = "metadata"; v.poster = p.capa; v.setAttribute("aria-label", "Vídeo: " + p.titulo);
+          var so = d.createElement("source"); so.src = p.video; v.appendChild(so); v.appendChild(d.createTextNode("Seu navegador não toca este vídeo. Use o link abaixo."));
+          md.appendChild(v);
+        } else {
+          var im0 = d.createElement("img"); im0.src = p.capa; im0.alt = p.alt || p.titulo; md.appendChild(im0);
+          var a = el("a", "btn-p dlg-video", "Assistir ao vídeo (abre em outra aba)"); a.href = p.video; a.target = "_blank"; a.rel = "noopener noreferrer"; md.appendChild(a);
+        }
+        return;
+      }
+      var lista = (p.imagens && p.imagens.length) ? p.imagens : [p.capa], n = lista.length;
+      var im = d.createElement("img"); im.src = lista[dlgSlide] || lista[0]; im.alt = (p.alt || p.titulo) + (n > 1 ? " (imagem " + (dlgSlide + 1) + " de " + n + ")" : ""); md.appendChild(im);
+      if (n > 1) {
+        var ant = el("button", "dlg-seta dlg-seta-e", ""); ant.type = "button"; ant.setAttribute("aria-label", "Imagem anterior"); ant.innerHTML = SVG0 + '<path d="M15 5l-7 7 7 7"/></svg>'; ant.addEventListener("click", function () { irSlide(-1); });
+        var pr = el("button", "dlg-seta dlg-seta-d", ""); pr.type = "button"; pr.setAttribute("aria-label", "Próxima imagem"); pr.innerHTML = SVG0 + '<path d="M9 5l7 7-7 7"/></svg>'; pr.addEventListener("click", function () { irSlide(1); });
+        var pos = el("p", "dlg-slide", (dlgSlide + 1) + " / " + n); pos.setAttribute("aria-live", "polite");
+        md.appendChild(ant); md.appendChild(pr); md.appendChild(pos);
+      }
+    }
+    function renderPeca() {
+      var m = mesAtual(), p = pecaAtual(); if (!m || !p) return;
+      var s = stDe(p), f = p.formato || "post";
+      renderMedia(p);
+      var cab = $("dlg-cab"); cab.innerHTML = ""; cab.appendChild(selo("bd-f", f, FORMATO_ROT[f] || "Post")); cab.appendChild(selo("bd-s st-" + s, s, ST_LONGO[s] || s));
+      $("dlg-titulo").textContent = p.titulo; $("dlg-prev").textContent = quando(p); $("dlg-leg").textContent = p.legenda || "";
+      var obs = $("dlg-obs"), ac = $("dlg-acoes"); obs.innerHTML = ""; ac.innerHTML = "";
+      if (!ehAtiva(p)) {
+        obs.appendChild(el("p", "fnota", "Esta peça já foi " + (p.situacao === "publicada" ? "publicada" : "agendada") + ". Para mudar algo, fale com o Bruno."));
+      } else {
+        if (p.status === "ajuste" && p.comentario && !dlgAjusteAberto) obs.appendChild(el("p", "dlg-coment", "Seu pedido de ajuste: " + p.comentario));
+        var ba = el("button", "btn-p", p.status === "aprovado" ? "Aprovado ✓" : "Aprovar"); ba.type = "button"; ba.setAttribute("aria-pressed", p.status === "aprovado" ? "true" : "false");
+        ba.addEventListener("click", function () { decidir("aprovar", ""); });
+        var bj = el("button", "btn-s", p.status === "ajuste" ? "Editar pedido de ajuste" : "Pedir ajuste"); bj.type = "button"; bj.setAttribute("aria-expanded", dlgAjusteAberto ? "true" : "false");
+        bj.addEventListener("click", function () { dlgAjusteAberto = !dlgAjusteAberto; renderPeca(); if (dlgAjusteAberto) $("dlg-txt").focus(); });
+        ac.appendChild(ba); ac.appendChild(bj);
+        if (dlgAjusteAberto) {
+          var lb = el("label", "dlg-lb", "O que precisa mudar nesta peça?"); lb.setAttribute("for", "dlg-txt");
+          var ta = d.createElement("textarea"); ta.id = "dlg-txt"; ta.maxLength = 600; ta.rows = 4; ta.value = p.comentario || ""; ta.setAttribute("aria-describedby", "dlg-cont");
+          var ct = el("small", "dlg-cont", ta.value.length + " / 600"); ct.id = "dlg-cont";
+          ta.addEventListener("input", function () { ct.textContent = ta.value.length + " / 600"; });
+          var bs = el("button", "btn-p", "Enviar ajuste"); bs.type = "button"; bs.addEventListener("click", function () { var t = ta.value.trim(); if (t.length < 3) { $("dlg-msg").textContent = "Escreva o que precisa mudar (pelo menos 3 letras)."; ta.focus(); return; } decidir("ajuste", t); });
+          var bc = el("button", "btn-t", "Cancelar"); bc.type = "button"; bc.addEventListener("click", function () { dlgAjusteAberto = false; renderPeca(); });
+          var linha = el("div", "dlg-acoes"); linha.appendChild(bs); linha.appendChild(bc);
+          obs.appendChild(lb); obs.appendChild(ta); obs.appendChild(ct); obs.appendChild(linha);
+        }
+      }
+      var n = m.pecas.length; $("dlg-pos").textContent = "Peça " + (dlgIdx + 1) + " de " + n;
+      $("dlg-ant").disabled = dlgIdx === 0; $("dlg-prox").disabled = dlgIdx >= n - 1;
+    }
+    async function decidir(dec, comentario) {
+      var m = mesAtual(), p = pecaAtual(), msg = $("dlg-msg"); if (!m || !p) return;
+      msg.textContent = "Salvando…"; dlg.querySelectorAll(".dlg-acoes button").forEach(function (b) { b.disabled = true; });
+      try {
+        var r = await enviar("/portal/peca-decidir", { sessao: sessao, cliente: clienteId, mes: m.mes, id: p.id, decisao: dec, comentario: comentario });
+        if (!r.ok) throw r;
+        p.status = dec === "aprovar" ? "aprovado" : "ajuste"; p.comentario = dec === "ajuste" ? comentario : "";
+        if (m.revisao && m.revisao.enviadoEm) m.revisao.alterado = true;
+        dlgAjusteAberto = false; var pid = p.id; desenhar(); var pi = m.pecas.map(function (x) { return x.id; }).indexOf(pid); if (pi >= 0) dlgIdx = pi;
+        renderPeca();
+        var prox = m.pecas.map(function (x, i) { return ehAtiva(x) && x.status === "pendente" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
+        $("dlg-msg").textContent = dec === "aprovar" ? "Aprovado. Obrigado!" : "Pedido de ajuste registrado. Obrigado!";
+        if (prox != null) { var bp = el("button", "btn-t", "Ir para a próxima pendente"); bp.type = "button"; bp.addEventListener("click", function () { dlgIdx = prox; dlgSlide = 0; dlgAjusteAberto = false; renderPeca(); $("dlg-msg").textContent = ""; }); $("dlg-acoes").appendChild(bp); }
+      } catch (e) {
+        dlg.querySelectorAll(".dlg-acoes button").forEach(function (b) { b.disabled = false; });
+        msg.textContent = (e && e.status === 409) ? "Esta peça já foi agendada ou publicada. Fale com o Bruno para mudar." : (e && e.status === 401) ? "Sua sessão expirou. Feche e entre de novo." : "Não conseguimos salvar agora. Tente de novo em instantes.";
+      }
+    }
 
     function desenhar() {
       var dados = estado;
@@ -313,8 +529,9 @@
       });
       // aprovações do mês
       var apr = dados.aprovacoes || [], pend = apr.filter(function (a) { return a.status !== "respondido"; });
-      contador("cont-apr", pend.length);
-      var lap = $("lista-apr"); lap.innerHTML = ""; $("apr-vazio").hidden = !!apr.length;
+      var pecasPend = desenharGrade(), temPecas = !!(dados.pecas || []).length, totalPend = pend.length + pecasPend;
+      contador("cont-apr", totalPend);
+      var lap = $("lista-apr"); lap.innerHTML = ""; $("apr-vazio").hidden = !!apr.length || temPecas; $("apr-ant-t").hidden = !(apr.length && temPecas);
       apr.forEach(function (a) {
         var li = d.createElement("li"), esq = d.createElement("div"); esq.className = "ped-esq";
         var t = d.createElement("b"); t.textContent = a.titulo;
@@ -384,7 +601,7 @@
         var s = d.createElement("span"); s.textContent = titulo; var v = d.createElement("b"); v.textContent = valor; var t = d.createElement("small"); t.textContent = texto;
         b.appendChild(s); b.appendChild(v); b.appendChild(t); b.addEventListener("click", function () { ir(destino); }); ic.appendChild(b);
       }
-      cartao("Para aprovar", String(pend.length), pend.length ? (pend.length === 1 ? "conteúdo esperando você" : "conteúdos esperando você") : "nada pendente", "apr");
+      cartao("Para aprovar", String(totalPend), totalPend ? (totalPend === 1 ? "conteúdo esperando você" : "conteúdos esperando você") : "nada pendente", "apr");
       cartao("Solicitações em andamento", String(andamento), andamento ? "a Umbaúba está cuidando" : "nenhuma por enquanto", "ped");
       var ur = lib ? res[0] : null; cartao("Último resultado", ur ? ur.mes : "—", ur ? ur.titulo : (lib ? "ainda sem relatório" : "não incluso no seu plano"), "res");
       desenharUso($("uso-inicio"));
