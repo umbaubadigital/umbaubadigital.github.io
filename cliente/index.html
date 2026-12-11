@@ -168,6 +168,10 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             <p class="vazio">Aqui fica o resumo do que está acontecendo com a sua marca.</p>
             <div class="ini-cards" id="ini-cards"></div>
             <div class="ini-dupla">
+              <div class="uso pacote" id="pacote-inicio"></div>
+              <div class="uso" id="uso-inicio"></div>
+            </div>
+            <div class="ini-dupla">
               <section class="ini-bloco" aria-labelledby="h-ini-reu">
                 <div class="ini-bloco-topo"><h2 id="h-ini-reu">Próximas reuniões</h2><button type="button" class="btn-t" id="ini-ver-reu">Ver todas</button></div>
                 <p class="vazio" id="ini-reu-vazio" hidden>Nenhuma reunião marcada por enquanto.</p>
@@ -181,7 +185,6 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
                 <ul class="peds" id="ini-sol"></ul>
               </section>
             </div>
-            <div class="uso" id="uso-inicio"></div>
           </div>
           <div class="painel" id="p-apr" role="tabpanel" aria-labelledby="t-apr" hidden>
             <p class="vazio">Conteúdos do mês esperando a sua aprovação. Toque numa peça para ver, aprovar ou pedir ajuste. Responda dentro do prazo do seu contrato: passado o prazo sem resposta, a peça pode ser considerada aprovada, conforme o contrato.</p>
@@ -203,7 +206,7 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             <div class="uso" id="uso-novo"></div>
             <form id="f-cliente" novalidate class="formd">
               <div class="duas">
-                <div class="campo"><label for="c-tipo">Modelo da peça</label><select id="c-tipo" name="tipo" required><option value="">Escolha</option><option>Post</option><option>Carrossel</option><option>Reel</option><option>Story</option><option>Edição de Reel (vídeo gravado por você)</option><option>Google Meu Negócio</option><option>Ajuste em peça já feita</option><option>Material (logo, foto, arquivo)</option><option>Dúvida</option><option>Outro</option></select></div>
+                <div class="campo"><label for="c-tipo">Modelo da peça</label><select id="c-tipo" name="tipo" required><option value="">Escolha</option><option>Post</option><option>Carrossel</option><option>Reel</option><option>Story</option><option>E-mail marketing</option><option>Edição de Reel (vídeo gravado por você)</option><option>Google Meu Negócio</option><option>Ajuste em peça já feita</option><option>Material (logo, foto, arquivo)</option><option>Dúvida</option><option>Outro</option></select></div>
                 <div class="campo"><label for="c-qtd">Quantas peças</label><input id="c-qtd" name="quantidade" type="number" min="1" max="50" value="1" inputmode="numeric"></div>
               </div>
               <p class="ok-linha" id="aviso-pacote" hidden></p>
