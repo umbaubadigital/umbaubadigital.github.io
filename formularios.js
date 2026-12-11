@@ -133,7 +133,7 @@
 
     /* quantas peças já foram pedidas neste mês, por grupo e por modelo */
     function usoDoMes() {
-      var agora = chaveMes(new Date().toISOString()), u = { grupos: { posts: 0, reels: 0, stories: 0 }, modelos: {} };
+      var agora = chaveMes(new Date().toISOString()), u = { grupos: { posts: 0, reels: 0, stories: 0, emails: 0 }, modelos: {} };
       ((estado && estado.pedidos) || []).forEach(function (p) {
         var cat = CAT[p.tipo];
         if (!cat || p.status === "Cancelado" || chaveMes(p.recebidoEm) !== agora) return;
