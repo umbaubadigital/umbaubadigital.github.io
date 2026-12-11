@@ -205,8 +205,13 @@
       });
       if (rest.length) { var rp = d.createElement("p"); rp.className = "pacote-resta"; rp.textContent = "Neste mês, " + rest.join(" · ") + "."; el.appendChild(rp); }
       var ct = d.createElement("p"); ct.className = "pacote-contrato";
-      if (/^https:\/\//.test(lim.contratoUrl || "")) {
-        var a = d.createElement("a"); a.className = "btn-t"; a.href = lim.contratoUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Abrir a cópia do contrato"; ct.appendChild(a);
+      var docs = (lim.contratos || []).filter(function (c) { return /^https:\/\//.test(c.url || ""); });
+      if (!docs.length && /^https:\/\//.test(lim.contratoUrl || "")) docs = [{ nome: "Abrir a cópia do contrato", url: lim.contratoUrl }];
+      if (docs.length) {
+        var tt = d.createElement("p"); tt.className = "fnota"; tt.textContent = "Cópia dos contratos:"; el.appendChild(tt);
+        docs.forEach(function (c) {
+          var a = d.createElement("a"); a.className = "btn-t"; a.href = c.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = c.nome; a.style.marginRight = "8px"; a.style.marginBottom = "8px"; ct.appendChild(a);
+        });
       } else { ct.className = "fnota"; ct.textContent = "A cópia do contrato assinado será disponibilizada aqui. Se precisar dela antes, peça ao Bruno."; }
       el.appendChild(ct);
     }
