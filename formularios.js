@@ -94,11 +94,11 @@
     var CLASSE = { "Cancelado": "st-cancelado", "Recebido": "st-recebido", "Em produção": "st-producao", "Entregue": "st-entregue", "Orçamento enviado": "st-aguarda", "Aguardando você": "st-aguarda", "Orçamento aprovado": "st-producao", "Orçamento recusado": "st-recebido" };
     var TZ = "America/Sao_Paulo";
     // modelos que contam no pacote do mês (os outros tipos, como ajuste ou dúvida, não contam)
-    var CAT = { "Post": "posts", "Carrossel": "posts", "Post ou carrossel": "posts", "Reel": "reels", "Story": "stories" };
-    var ROTULO = { posts: "Posts e carrosséis", reels: "Reels", stories: "Stories" };
+    var CAT = { "Post": "posts", "Carrossel": "posts", "Post ou carrossel": "posts", "Reel": "reels", "Story": "stories", "E-mail marketing": "emails" };
+    var ROTULO = { posts: "Posts e carrosséis", reels: "Reels", stories: "Stories", emails: "E-mails de marketing" };
     // serviços cobrados à parte (não entram no pacote mensal), como na Central: edição de Reels é por vídeo
     var AVULSO = { "Edição de Reel (vídeo gravado por você)": "A edição de Reels é um serviço avulso, por vídeo: o Bruno combina com você antes de começar." };
-    var ORDEM = ["posts", "reels", "stories"];
+    var ORDEM = ["posts", "reels", "stories", "emails"];
 
     /* menu da área (verde, em vidro): Início, Aprovações, Solicitações, Arquivos, Resultados. "Novo pedido" é uma tela dentro de Solicitações */
     var ABAS = ["inicio", "apr", "ped", "novo", "reu", "arq", "res"], MENU = ["inicio", "apr", "ped", "reu", "arq", "res"], DONO = { novo: "ped" };
@@ -154,7 +154,8 @@
         if (!(lim[c] > 0) && !u.grupos[c]) return;
         var linha = d.createElement("div"); linha.className = "uso-linha";
         var rot = d.createElement("span"); rot.textContent = ROTULO[c];
-        var num = d.createElement("b"); num.textContent = lim[c] > 0 ? u.grupos[c] + " de " + lim[c] : String(u.grupos[c]);
+        var num = d.createElement("b");
+        num.textContent = lim[c] > 0 ? (u.grupos[c] > lim[c] ? u.grupos[c] + " de " + lim[c] + " · passou " + (u.grupos[c] - lim[c]) : u.grupos[c] + " de " + lim[c] + " · restam " + (lim[c] - u.grupos[c])) : String(u.grupos[c]);
         linha.appendChild(rot); linha.appendChild(num); el.appendChild(linha);
         if (lim[c] > 0) {
           var barra = d.createElement("div"); barra.className = "barra";
@@ -180,6 +181,34 @@
       if (ORDEM.some(function (c) { return lim[c] > 0 && u.grupos[c] > lim[c]; })) {
         var a = d.createElement("p"); a.className = "erro"; a.textContent = "Você passou do pacote deste mês. O Bruno vai combinar com você como seguir."; el.appendChild(a);
       }
+    }
+
+    /* o que foi contratado: descrição de cada pacote, o que resta no mês e a cópia do contrato */
+    function desenharPacote(el) {
+      el.innerHTML = "";
+      var lim = limites(), u = usoDoMes(), serv = lim.servicos || [];
+      var h = d.createElement("h3"); h.textContent = "Seu pacote contratado"; el.appendChild(h);
+      if (!serv.length && !lim.contrato && !lim.contratoUrl) {
+        var v = d.createElement("p"); v.className = "fnota"; v.textContent = "A descrição do seu pacote aparece aqui assim que o Bruno cadastrar o contrato."; el.appendChild(v); return;
+      }
+      if (lim.inicio) { var ini = d.createElement("p"); ini.className = "fnota"; ini.textContent = "Contrato com início em " + prazoBR(lim.inicio) + "."; el.appendChild(ini); }
+      var ul = d.createElement("ul"); ul.className = "pacote-lista";
+      (serv.length ? serv : [{ nome: lim.contrato, descricao: "" }]).forEach(function (s) {
+        if (!s.nome) return;
+        var li = d.createElement("li"), b = d.createElement("b"); b.textContent = s.nome; li.appendChild(b);
+        if (s.descricao) { var p = d.createElement("p"); p.textContent = s.descricao; li.appendChild(p); }
+        ul.appendChild(li);
+      });
+      el.appendChild(ul);
+      var rest = ORDEM.filter(function (c) { return lim[c] > 0; }).map(function (c) {
+        var r = lim[c] - u.grupos[c]; return ROTULO[c].toLowerCase() + ": " + (r > 0 ? r + " restantes de " + lim[c] : "pacote do mês usado");
+      });
+      if (rest.length) { var rp = d.createElement("p"); rp.className = "pacote-resta"; rp.textContent = "Neste mês, " + rest.join(" · ") + "."; el.appendChild(rp); }
+      var ct = d.createElement("p"); ct.className = "pacote-contrato";
+      if (/^https:\/\//.test(lim.contratoUrl || "")) {
+        var a = d.createElement("a"); a.className = "btn-t"; a.href = lim.contratoUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Abrir a cópia do contrato"; ct.appendChild(a);
+      } else { ct.className = "fnota"; ct.textContent = "A cópia do contrato assinado será disponibilizada aqui. Se precisar dela antes, peça ao Bruno."; }
+      el.appendChild(ct);
     }
 
     /* aviso no formulário, antes de enviar */
@@ -620,7 +649,7 @@
       cartao("Para aprovar", String(totalPend), totalPend ? (totalPend === 1 ? "conteúdo esperando você" : "conteúdos esperando você") : "nada pendente", "apr");
       cartao("Solicitações em andamento", String(andamento), andamento ? "a Umbaúba está cuidando" : "nenhuma por enquanto", "ped");
       var ur = lib ? res[0] : null; cartao("Último resultado", ur ? ur.mes : "—", ur ? ur.titulo : (lib ? "ainda sem relatório" : "não incluso no seu plano"), "res");
-      desenharUso($("uso-inicio"));
+      desenharPacote($("pacote-inicio")); desenharUso($("uso-inicio"));
       avisoPacote();
     }
 
