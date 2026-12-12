@@ -229,7 +229,16 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
             <ul class="peds" id="lista-reu"></ul>
           </div>
           <div class="painel" id="p-arq" role="tabpanel" aria-labelledby="t-arq" hidden>
-            <p class="vazio" id="arq-vazio" hidden>Ainda não há arquivos aqui. Quando a sua marca estiver pronta, os links aparecem nesta lista.</p>
+            <section class="envio" id="envio" aria-label="Enviar arquivos para a Umbaúba">
+              <h3>Enviar fotos e arquivos para a Umbaúba</h3>
+              <p class="fnota">Fotos, logos, documentos e planilhas. Até 8 MB por arquivo e 20 por dia. Para vídeos ou arquivos maiores, mande o link de uma pasta no Drive pela aba Solicitações.</p>
+              <input type="file" id="up-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.heic,.svg" hidden>
+              <button type="button" class="btn btn-escuro btn-sm" id="up-btn"><span>Escolher arquivos</span></button>
+              <p class="fnota up-msg" id="up-msg" role="status" aria-live="polite" hidden></p>
+              <ul class="arqs ups" id="lista-up"></ul>
+            </section>
+            <h3 class="arq-t">Arquivos da sua marca</h3>
+            <p class="vazio" id="arq-vazio" hidden>Ainda não há arquivos da Umbaúba aqui. Quando a sua marca estiver pronta, os links aparecem nesta lista.</p>
             <ul class="arqs" id="lista-arq"></ul>
           </div>
           <div class="painel" id="p-res" role="tabpanel" aria-labelledby="t-res" hidden>
