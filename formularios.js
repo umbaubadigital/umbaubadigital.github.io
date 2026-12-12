@@ -284,14 +284,30 @@
       var a = d.createElement("span"); a.className = "dash-lg1"; a.textContent = "Período escolhido (" + dBr(DASH.de) + " a " + dBr(DASH.ate) + ")"; leg.appendChild(a);
       var b = d.createElement("span"); b.className = "dash-lg2"; b.textContent = temPrev ? "Período anterior (" + dBr(pa.de) + " a " + dBr(pa.ate) + ")" : "Período anterior: ainda sem dados"; leg.appendChild(b);
     }
-    function dPintar() {
+    /* menu único de redes: lista todas as redes que vierem nos dados (as cadastradas na Clareira), com caixas de marcar */
+    function dRedeMenu() {
+      var rb = $("dash-redes"), redes = DASH.m.redes, chave = redes.map(function (r) { return r.id; }).join(","), det = rb.querySelector("details");
+      if (!det || det.dataset.n !== chave) {
+        rb.innerHTML = "";
+        det = d.createElement("details"); det.className = "dash-multi"; det.dataset.n = chave;
+        var sm = d.createElement("summary"); det.appendChild(sm);
+        var lista = d.createElement("div"); lista.className = "dash-multi-lista";
+        function op(valor, nome, todas) {
+          var lb = d.createElement("label"); lb.className = "dash-op" + (todas ? " dash-op-todas" : "");
+          var cx = d.createElement("input"); cx.type = "checkbox"; if (todas) cx.dataset.todas = "1"; else cx.value = valor;
+          var sp = d.createElement("span"); sp.textContent = nome; lb.appendChild(cx); lb.appendChild(sp); lista.appendChild(lb);
+        }
+        if (redes.length > 1) op("", "Todas as redes", true);
+        redes.forEach(function (r) { op(r.id, r.nome, false); });
+        det.appendChild(lista); rb.appendChild(det);
+      }
+      var ativas = redes.filter(function (r) { return DASH.redes[r.id]; });
+      Array.prototype.forEach.call(det.querySelectorAll("input"), function (cx) { cx.checked = cx.dataset.todas ? ativas.length === redes.length : !!DASH.redes[cx.value]; });
+      det.querySelector("summary").textContent = ativas.length === redes.length && redes.length > 1 ? "Todas as redes (" + redes.length + ")" : ativas.map(function (r) { return r.nome; }).join(", ");
+    }    function dPintar() {
       var m = DASH.m;
       $("dash-de").value = DASH.de; $("dash-ate").value = DASH.ate;
-      var rb = $("dash-redes"); rb.innerHTML = "";
-      m.redes.forEach(function (r) {
-        var b = d.createElement("button"); b.type = "button"; b.dataset.dashRede = r.id; b.textContent = r.nome; b.setAttribute("aria-pressed", DASH.redes[r.id] ? "true" : "false"); rb.appendChild(b);
-      });
-      if (m.redes.length > 1) { var bt = d.createElement("button"); bt.type = "button"; bt.className = "dash-todas"; bt.dataset.dashRede = "__todas"; bt.textContent = "Comparar todas"; rb.appendChild(bt); }
+      dRedeMenu();
       var qtd = dDiff(DASH.de, DASH.ate) + 1;
       $("dash-nota").textContent = "Período de " + qtd + " dia" + (qtd > 1 ? "s" : "") + ", comparado com os " + qtd + " dias anteriores. Dados do Instagram e do Google Meu Negócio até " + dBr(m.dias[m.dias.length - 1].d) + (m.atualizadoEm ? " (atualizado em " + dBr(m.atualizadoEm.slice(0, 10)) + ")" : "") + ". " + "Os números começam na data em que o perfil foi conectado, " + dBr(m.dias[0].d) + ".";
       dCartoes(); dMetricas(); dGrafico();
@@ -307,13 +323,15 @@
       }
       $("dash-de").addEventListener("change", mudou); $("dash-ate").addEventListener("change", mudou);
       $("dash-gmet").addEventListener("change", function () { DASH.met = this.value; dGrafico(); });
-      $("dash-redes").addEventListener("click", function (e) {
-        var b = e.target.closest("[data-dash-rede]"); if (!b) return;
-        var id = b.dataset.dashRede, ativas = Object.keys(DASH.redes).filter(function (k) { return DASH.redes[k]; }); /* escolha múltipla: uma ou várias redes, para comparar */
-        if (id === "__todas") { DASH.m.redes.forEach(function (r) { DASH.redes[r.id] = true; }); }
-        else { if (DASH.redes[id] && ativas.length === 1) return; DASH.redes[id] = !DASH.redes[id]; }
-        dPintar();
+      $("dash-redes").addEventListener("change", function (e) {
+        var c = e.target; if (!c || c.type !== "checkbox") return;
+        var ids = DASH.m.redes.map(function (r) { return r.id; });
+        if (c.dataset.todas) { ids.forEach(function (k, i) { DASH.redes[k] = c.checked || i === 0; }); }
+        else { DASH.redes[c.value] = c.checked; if (!ids.some(function (k) { return DASH.redes[k]; })) DASH.redes[c.value] = true; } /* sempre fica ao menos uma rede */
+        DASH.met = ""; dPintar();
       });
+      d.addEventListener("click", function (e) { var dt = $("dash-redes").querySelector("details"); if (dt && dt.open && !dt.contains(e.target)) dt.open = false; });
+      d.addEventListener("keydown", function (e) { var dt = $("dash-redes").querySelector("details"); if (e.key === "Escape" && dt && dt.open) { dt.open = false; dt.querySelector("summary").focus(); } });
       d.querySelector(".dash-atalhos").addEventListener("click", function (e) {
         var b = e.target.closest("[data-dash-dias]"); if (!b) return;
         var mx = DASH.m.dias[DASH.m.dias.length - 1].d, mn = DASH.m.dias[0].d, v = b.dataset.dashDias, de;
