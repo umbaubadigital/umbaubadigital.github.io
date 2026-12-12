@@ -308,9 +308,8 @@
       $("dash-gmet").addEventListener("change", function () { DASH.met = this.value; dGrafico(); });
       $("dash-redes").addEventListener("click", function (e) {
         var b = e.target.closest("[data-dash-rede]"); if (!b) return;
-        var id = b.dataset.dashRede, ativas = Object.keys(DASH.redes).filter(function (k) { return DASH.redes[k]; });
-        if (DASH.redes[id] && ativas.length === 1) return; /* sempre fica ao menos uma rede */
-        DASH.redes[id] = !DASH.redes[id]; dPintar();
+        var id = b.dataset.dashRede; /* painel de escolha: uma rede por vez */
+        DASH.redes = {}; DASH.redes[id] = true; DASH.met = ""; dPintar();
       });
       d.querySelector(".dash-atalhos").addEventListener("click", function (e) {
         var b = e.target.closest("[data-dash-dias]"); if (!b) return;
@@ -326,7 +325,7 @@
       box.hidden = false; $("res-intro").hidden = true; $("res-vazio").hidden = true;
       var primeira = !DASH.m, mn = m.dias[0].d, mx = m.dias[m.dias.length - 1].d;
       DASH.m = m;
-      if (primeira) { m.redes.forEach(function (r) { DASH.redes[r.id] = true; }); DASH.ate = mx; var de = mx.slice(0, 8) + "01"; DASH.de = de < mn ? mn : de; } /* começa no mês atual até a última data com dado */
+      if (primeira) { var rp = m.redes.filter(function (r) { return r.id === "instagram"; })[0] || m.redes[0]; DASH.redes = {}; if (rp) DASH.redes[rp.id] = true; DASH.ate = mx; var de = mx.slice(0, 8) + "01"; DASH.de = de < mn ? mn : de; } /* começa no mês atual até a última data com dado */
       $("dash-de").min = mn; $("dash-de").max = mx; $("dash-ate").min = mn; $("dash-ate").max = mx;
       dLigar(); dPintar();
     }
