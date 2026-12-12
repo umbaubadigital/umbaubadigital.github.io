@@ -234,8 +234,34 @@ try{if(localStorage.getItem('ub-consent')==='sim')gtag('consent','update',{analy
           </div>
           <div class="painel" id="p-res" role="tabpanel" aria-labelledby="t-res" hidden>
             <div id="res-conteudo">
-              <p class="vazio">Os números dos seus perfis, mês a mês, explicados de forma simples.</p>
+              <section class="dash" id="dash" hidden aria-label="Painel de resultados">
+                <div class="dash-barra">
+                  <div class="dash-periodo">
+                    <label for="dash-de">De<input type="date" id="dash-de"></label>
+                    <label for="dash-ate">Até<input type="date" id="dash-ate"></label>
+                    <div class="dash-atalhos" role="group" aria-label="Atalhos de período">
+                      <button type="button" data-dash-dias="7">7 dias</button>
+                      <button type="button" data-dash-dias="30">30 dias</button>
+                      <button type="button" data-dash-dias="mes">Este mês</button>
+                      <button type="button" data-dash-dias="tudo">Tudo</button>
+                    </div>
+                  </div>
+                  <div class="dash-redes" id="dash-redes" role="group" aria-label="Redes exibidas"></div>
+                </div>
+                <p class="fnota" id="dash-nota"></p>
+                <div id="dash-cards"></div>
+                <div class="dash-grafico">
+                  <div class="dash-gtopo">
+                    <h3 id="dash-gtit">Comparativo com o período anterior</h3>
+                    <label class="dash-gsel" for="dash-gmet">Indicador<select id="dash-gmet"></select></label>
+                  </div>
+                  <div id="dash-svg"></div>
+                  <div class="dash-leg" id="dash-leg"></div>
+                </div>
+              </section>
+              <p class="vazio" id="res-intro">Os números dos seus perfis, mês a mês, explicados de forma simples.</p>
               <p class="vazio" id="res-vazio" hidden>Ainda não há relatório publicado. O primeiro aparece aqui depois do fechamento do mês.</p>
+              <h3 class="dash-sub" id="res-mensais" hidden>Relatórios mensais</h3>
               <div class="res-lista" id="lista-res"></div>
             </div>
             <div class="bloq" id="res-bloq" hidden>
