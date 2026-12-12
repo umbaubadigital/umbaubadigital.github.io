@@ -183,6 +183,153 @@
       }
     }
 
+    /* painel de Resultados: período escolhido no calendário, redes a exibir, cartões com variação e gráfico comparativo */
+    var DASH = { m: null, de: "", ate: "", redes: {}, met: "", metas: {}, ligado: false };
+    function dIso(dt) { var m = dt.getMonth() + 1, dd = dt.getDate(); return dt.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd; }
+    function dAdd(s, n) { var x = new Date(s + "T12:00:00"); x.setDate(x.getDate() + n); return dIso(x); }
+    function dDiff(a, b) { return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000); }
+    function dBr(s) { return s.slice(8, 10) + "/" + s.slice(5, 7); }
+    function numBr(v, dec) { return Number(v).toLocaleString("pt-BR", { maximumFractionDigits: dec == null ? 0 : dec }); }
+    function dSerie(ind, key, de, ate) {
+      var mp = {}, last = null, out = [], n = dDiff(de, ate) + 1;
+      DASH.m.dias.forEach(function (x) { mp[x.d] = x[key]; if (ind.tipo === "ultimo" && x.d < de && x[key] != null) last = x[key]; });
+      for (var i = 0; i < n; i++) {
+        var s = dAdd(de, i), v = mp[s]; if (v === undefined) v = null;
+        if (ind.tipo === "ultimo") { if (v != null) last = v; else v = last; }
+        out.push({ d: s, v: v });
+      }
+      return out;
+    }
+    function dTotal(ind, serie) {
+      var vs = serie.map(function (p) { return p.v; }).filter(function (v) { return v != null; });
+      if (!vs.length) return null;
+      if (ind.tipo === "ultimo") return vs[vs.length - 1];
+      var s = vs.reduce(function (a, b) { return a + b; }, 0);
+      return ind.tipo === "media" ? s / vs.length : s;
+    }
+    function dDelta(ind, cur, prev) {
+      if (cur == null || prev == null) return null;
+      if (ind.tipo === "ultimo") { var df = cur - prev; return { t: (df > 0 ? "+" : "") + numBr(df) + " no período", c: df > 0 ? "sobe" : df < 0 ? "desce" : "igual" }; }
+      if (prev === 0) return cur === 0 ? { t: "igual ao período anterior", c: "igual" } : { t: "sem base no período anterior", c: "igual" };
+      var p = (cur - prev) / prev * 100;
+      return { t: (p > 0 ? "+" : "") + numBr(p) + "% vs. período anterior", c: p > 0 ? "sobe" : p < 0 ? "desce" : "igual" };
+    }
+    function dAbs(i) { var x = d.createElement(i); return x; }
+    function dSvg(tag, at) { var e = d.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(at || {}).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
+    function dPeriodoAnt() { var n = dDiff(DASH.de, DASH.ate) + 1; return { de: dAdd(DASH.de, -n), ate: dAdd(DASH.de, -1), n: n }; }
+    function dRedesAtivas() { return DASH.m.redes.filter(function (r) { return DASH.redes[r.id]; }); }
+    function dCartoes() {
+      var box = $("dash-cards"), pa = dPeriodoAnt(); box.innerHTML = "";
+      dRedesAtivas().forEach(function (r) {
+        var sec = d.createElement("section"); sec.className = "dash-sec";
+        var h = d.createElement("h3"); h.textContent = r.nome; sec.appendChild(h);
+        var g = d.createElement("div"); g.className = "dash-grade";
+        r.indicadores.forEach(function (ind) {
+          var key = r.id + "_" + ind.id;
+          var cur = dTotal(ind, dSerie(ind, key, DASH.de, DASH.ate)), prev = dTotal(ind, dSerie(ind, key, pa.de, pa.ate));
+          var c = d.createElement("article"); c.className = "dash-card" + (cur == null ? " sem" : "");
+          var l = d.createElement("span"); l.className = "dash-rot"; l.textContent = ind.rotulo;
+          var v = d.createElement("b"); v.className = "dash-val"; v.textContent = cur == null ? "sem dados" : numBr(cur, ind.tipo === "media" ? 1 : 0);
+          c.appendChild(l); c.appendChild(v);
+          var dl = dDelta(ind, cur, prev);
+          if (dl) { var f = d.createElement("span"); f.className = "dash-dif " + dl.c; f.textContent = (dl.c === "sobe" ? "▲ " : dl.c === "desce" ? "▼ " : "") + dl.t; c.appendChild(f); }
+          else if (cur != null) { var f2 = d.createElement("span"); f2.className = "dash-dif igual"; f2.textContent = "sem período anterior para comparar"; c.appendChild(f2); }
+          if (ind.nota) { var nt = d.createElement("small"); nt.textContent = ind.nota; c.appendChild(nt); }
+          g.appendChild(c);
+        });
+        sec.appendChild(g); box.appendChild(sec);
+      });
+    }
+    function dMetricas() {
+      var sel = $("dash-gmet"), ant = DASH.met; sel.innerHTML = ""; DASH.metas = {};
+      dRedesAtivas().forEach(function (r) {
+        var og = d.createElement("optgroup"); og.label = r.nome;
+        r.indicadores.forEach(function (ind) { var k = r.id + "_" + ind.id; DASH.metas[k] = { r: r, ind: ind }; var o = d.createElement("option"); o.value = k; o.textContent = ind.rotulo; og.appendChild(o); });
+        sel.appendChild(og);
+      });
+      DASH.met = DASH.metas[ant] ? ant : (DASH.metas.instagram_views ? "instagram_views" : Object.keys(DASH.metas)[0] || "");
+      sel.value = DASH.met;
+    }
+    function dGrafico() {
+      var alvo = $("dash-svg"), leg = $("dash-leg"); alvo.innerHTML = ""; leg.innerHTML = "";
+      var mt = DASH.metas[DASH.met]; if (!mt) return;
+      var key = DASH.met, pa = dPeriodoAnt(), n = pa.n;
+      var cur = dSerie(mt.ind, key, DASH.de, DASH.ate), prev = dSerie(mt.ind, key, pa.de, pa.ate);
+      var temCur = cur.some(function (p) { return p.v != null; }), temPrev = prev.some(function (p) { return p.v != null; });
+      if (!temCur) { var p0 = d.createElement("p"); p0.className = "vazio"; p0.textContent = "Sem dados de " + mt.ind.rotulo.toLowerCase() + " neste período."; alvo.appendChild(p0); return; }
+      var W = 640, H = 240, L = 46, R = 16, T = 16, B = 32, max = 1;
+      cur.concat(prev).forEach(function (p) { if (p.v != null && p.v > max) max = p.v; });
+      var pot = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), base = max / pot, ymax = (base <= 1 ? 1 : base <= 2 ? 2 : base <= 5 ? 5 : 10) * pot;
+      var X = function (i) { return n > 1 ? L + i * (W - L - R) / (n - 1) : L + (W - L - R) / 2; };
+      var Y = function (v) { return T + (H - T - B) * (1 - v / ymax); };
+      var svg = dSvg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", class: "dash-svg", "aria-label": "Gráfico de " + mt.ind.rotulo + ": " + numBr(dTotal(mt.ind, cur), mt.ind.tipo === "media" ? 1 : 0) + " no período escolhido" + (temPrev ? " e " + numBr(dTotal(mt.ind, prev), mt.ind.tipo === "media" ? 1 : 0) + " no período anterior" : "") });
+      for (var g = 0; g <= 4; g++) {
+        var gv = ymax * g / 4, gy = Y(gv);
+        svg.appendChild(dSvg("line", { x1: L, x2: W - R, y1: gy, y2: gy, class: "dash-grid" }));
+        var tx = dSvg("text", { x: L - 8, y: gy + 4, "text-anchor": "end", class: "dash-eixo" }); tx.textContent = numBr(gv, ymax < 5 ? 1 : 0); svg.appendChild(tx);
+      }
+      [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, k) {
+        if (k && i === 0) return;
+        var t = dSvg("text", { x: X(i), y: H - 10, "text-anchor": k === 0 ? "start" : k === 2 ? "end" : "middle", class: "dash-eixo" }); t.textContent = dBr(cur[i].d); svg.appendChild(t);
+      });
+      function caminho(serie) { var s = "", abre = false; serie.forEach(function (p, i) { if (p.v == null) { abre = false; return; } s += (abre ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.v).toFixed(1) + " "; abre = true; }); return s; }
+      if (temPrev) svg.appendChild(dSvg("path", { d: caminho(prev), class: "dash-linha-ant" }));
+      svg.appendChild(dSvg("path", { d: caminho(cur), class: "dash-linha" }));
+      cur.forEach(function (p, i) {
+        if (p.v == null) return;
+        var c = dSvg("circle", { cx: X(i), cy: Y(p.v), r: n > 45 ? 2 : 3.5, class: "dash-pt" });
+        var tt = dSvg("title"); tt.textContent = dBr(p.d) + ": " + numBr(p.v, 1) + (temPrev && prev[i] && prev[i].v != null ? " (período anterior, " + dBr(prev[i].d) + ": " + numBr(prev[i].v, 1) + ")" : ""); c.appendChild(tt); svg.appendChild(c);
+      });
+      alvo.appendChild(svg);
+      var a = d.createElement("span"); a.className = "dash-lg1"; a.textContent = "Período escolhido (" + dBr(DASH.de) + " a " + dBr(DASH.ate) + ")"; leg.appendChild(a);
+      var b = d.createElement("span"); b.className = "dash-lg2"; b.textContent = temPrev ? "Período anterior (" + dBr(pa.de) + " a " + dBr(pa.ate) + ")" : "Período anterior: ainda sem dados"; leg.appendChild(b);
+    }
+    function dPintar() {
+      var m = DASH.m;
+      $("dash-de").value = DASH.de; $("dash-ate").value = DASH.ate;
+      var rb = $("dash-redes"); rb.innerHTML = "";
+      m.redes.forEach(function (r) {
+        var b = d.createElement("button"); b.type = "button"; b.dataset.dashRede = r.id; b.textContent = r.nome; b.setAttribute("aria-pressed", DASH.redes[r.id] ? "true" : "false"); rb.appendChild(b);
+      });
+      var qtd = dDiff(DASH.de, DASH.ate) + 1;
+      $("dash-nota").textContent = "Período de " + qtd + " dia" + (qtd > 1 ? "s" : "") + ", comparado com os " + qtd + " dias anteriores. Dados do Instagram e do Google Meu Negócio até " + dBr(m.dias[m.dias.length - 1].d) + (m.atualizadoEm ? " (atualizado em " + dBr(m.atualizadoEm.slice(0, 10)) + ")" : "") + ". " + "Os números começam na data em que o perfil foi conectado, " + dBr(m.dias[0].d) + ".";
+      dCartoes(); dMetricas(); dGrafico();
+      Array.prototype.forEach.call(d.querySelectorAll("[data-dash-dias]"), function (b) { b.classList.remove("on"); });
+    }
+    function dLigar() {
+      if (DASH.ligado) return; DASH.ligado = true;
+      function mudou() {
+        var de = $("dash-de").value, ate = $("dash-ate").value;
+        if (!de || !ate) return;
+        if (de > ate) { var t = de; de = ate; ate = t; }
+        DASH.de = de; DASH.ate = ate; dPintar();
+      }
+      $("dash-de").addEventListener("change", mudou); $("dash-ate").addEventListener("change", mudou);
+      $("dash-gmet").addEventListener("change", function () { DASH.met = this.value; dGrafico(); });
+      $("dash-redes").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-dash-rede]"); if (!b) return;
+        var id = b.dataset.dashRede, ativas = Object.keys(DASH.redes).filter(function (k) { return DASH.redes[k]; });
+        if (DASH.redes[id] && ativas.length === 1) return; /* sempre fica ao menos uma rede */
+        DASH.redes[id] = !DASH.redes[id]; dPintar();
+      });
+      d.querySelector(".dash-atalhos").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-dash-dias]"); if (!b) return;
+        var mx = DASH.m.dias[DASH.m.dias.length - 1].d, mn = DASH.m.dias[0].d, v = b.dataset.dashDias, de;
+        if (v === "tudo") de = mn; else if (v === "mes") de = mx.slice(0, 8) + "01"; else de = dAdd(mx, -(parseInt(v, 10) - 1));
+        DASH.ate = mx; DASH.de = de < mn ? mn : de; dPintar();
+        b.classList.add("on");
+      });
+    }
+    function desenharDashboard(dados) {
+      var m = dados.metricas, box = $("dash");
+      if (!m || !(m.dias || []).length || !(m.redes || []).length) { box.hidden = true; $("res-intro").hidden = false; return; }
+      box.hidden = false; $("res-intro").hidden = true; $("res-vazio").hidden = true;
+      var primeira = !DASH.m, mn = m.dias[0].d, mx = m.dias[m.dias.length - 1].d;
+      DASH.m = m;
+      if (primeira) { m.redes.forEach(function (r) { DASH.redes[r.id] = true; }); DASH.ate = mx; var de = mx.slice(0, 8) + "01"; DASH.de = de < mn ? mn : de; } /* começa no mês atual até a última data com dado */
+      $("dash-de").min = mn; $("dash-de").max = mx; $("dash-ate").min = mn; $("dash-ate").max = mx;
+      dLigar(); dPintar();
+    }
     /* o que foi contratado: descrição de cada pacote, o que resta no mês e a cópia do contrato */
     function desenharPacote(el) {
       el.innerHTML = "";
@@ -643,6 +790,8 @@
         if (r.url) { var a2 = d.createElement("a"); a2.className = "btn-p"; a2.href = r.url; a2.target = "_blank"; a2.rel = "noopener noreferrer"; a2.textContent = "Ver relatório completo"; c.appendChild(a2); }
         lr.appendChild(c);
       });
+      desenharDashboard(dados);
+      $("res-mensais").hidden = !res.length || !(dados.metricas && (dados.metricas.dias || []).length);
       // início: três cartões e o pacote do mês
       var ic = $("ini-cards"); ic.innerHTML = "";
       var andamento = (dados.pedidos || []).filter(function (p) { return p.status !== "Entregue" && p.status !== "Cancelado"; }).length;
