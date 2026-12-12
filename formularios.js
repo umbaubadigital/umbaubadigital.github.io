@@ -291,6 +291,7 @@
       m.redes.forEach(function (r) {
         var b = d.createElement("button"); b.type = "button"; b.dataset.dashRede = r.id; b.textContent = r.nome; b.setAttribute("aria-pressed", DASH.redes[r.id] ? "true" : "false"); rb.appendChild(b);
       });
+      if (m.redes.length > 1) { var bt = d.createElement("button"); bt.type = "button"; bt.className = "dash-todas"; bt.dataset.dashRede = "__todas"; bt.textContent = "Comparar todas"; rb.appendChild(bt); }
       var qtd = dDiff(DASH.de, DASH.ate) + 1;
       $("dash-nota").textContent = "Período de " + qtd + " dia" + (qtd > 1 ? "s" : "") + ", comparado com os " + qtd + " dias anteriores. Dados do Instagram e do Google Meu Negócio até " + dBr(m.dias[m.dias.length - 1].d) + (m.atualizadoEm ? " (atualizado em " + dBr(m.atualizadoEm.slice(0, 10)) + ")" : "") + ". " + "Os números começam na data em que o perfil foi conectado, " + dBr(m.dias[0].d) + ".";
       dCartoes(); dMetricas(); dGrafico();
@@ -308,8 +309,10 @@
       $("dash-gmet").addEventListener("change", function () { DASH.met = this.value; dGrafico(); });
       $("dash-redes").addEventListener("click", function (e) {
         var b = e.target.closest("[data-dash-rede]"); if (!b) return;
-        var id = b.dataset.dashRede; /* painel de escolha: uma rede por vez */
-        DASH.redes = {}; DASH.redes[id] = true; DASH.met = ""; dPintar();
+        var id = b.dataset.dashRede, ativas = Object.keys(DASH.redes).filter(function (k) { return DASH.redes[k]; }); /* escolha múltipla: uma ou várias redes, para comparar */
+        if (id === "__todas") { DASH.m.redes.forEach(function (r) { DASH.redes[r.id] = true; }); }
+        else { if (DASH.redes[id] && ativas.length === 1) return; DASH.redes[id] = !DASH.redes[id]; }
+        dPintar();
       });
       d.querySelector(".dash-atalhos").addEventListener("click", function (e) {
         var b = e.target.closest("[data-dash-dias]"); if (!b) return;
