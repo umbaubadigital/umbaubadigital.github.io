@@ -728,6 +728,7 @@
         var link = d.createElement("a"); link.href = a.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = a.nome;
         li.appendChild(link); la.appendChild(li);
       });
+      carregarUploads();
       // aprovações do mês
       var apr = dados.aprovacoes || [], pend = apr.filter(function (a) { return a.status !== "respondido"; });
       var pecasPend = desenharGrade(), temPecas = !!(dados.pecas || []).length, totalPend = pend.length + pecasPend;
@@ -826,10 +827,70 @@
     function ocupado(btn, on, txtOn, txtOff) { btn.disabled = on; btn.firstChild.textContent = on ? txtOn : txtOff; }
     function mostrar(el, msg) { el.textContent = msg; el.hidden = false; }
 
+    /* ---------- arquivos que o cliente envia (fotos, logos, documentos) ---------- */
+    var soLeitura = false;
+    function tamanhoBR(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+    function msgUp(t, erro) { var m = $("up-msg"); m.textContent = t; m.hidden = !t; m.style.color = erro ? "#a3341f" : ""; }
+    async function carregarUploads() {
+      var ul = $("lista-up"); if (!ul) return;
+      var r; try { r = await enviar("/portal/uploads", { sessao: sessao, cliente: clienteId }); } catch (e) { return; }
+      ul.innerHTML = "";
+      $("envio").querySelector("#up-btn").hidden = soLeitura;
+      if (!r.ok) return;
+      (r.dados.itens || []).forEach(function (it) {
+        var li = d.createElement("li"); li.className = "up-item";
+        var info = d.createElement("div"); info.className = "up-info";
+        var n = d.createElement("b"); n.textContent = it.nome;
+        var m = d.createElement("small"); m.textContent = tamanhoBR(it.tamanho) + " · enviado em " + (it.em ? new Date(it.em).toLocaleDateString("pt-BR") : "");
+        info.appendChild(n); info.appendChild(m);
+        var ac = d.createElement("div"); ac.className = "up-acoes";
+        var bb = d.createElement("button"); bb.type = "button"; bb.className = "btn-t"; bb.textContent = "Baixar";
+        bb.addEventListener("click", async function () {
+          bb.disabled = true;
+          try {
+            var res = await fetch(API + "/portal/baixar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessao: sessao, cliente: clienteId, id: it.id }) });
+            if (!res.ok) throw new Error();
+            var url = URL.createObjectURL(await res.blob()), a = d.createElement("a");
+            a.href = url; a.download = it.nome; d.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          } catch (e) { msgUp("Não consegui baixar este arquivo agora. Tente de novo.", true); }
+          bb.disabled = false;
+        });
+        ac.appendChild(bb);
+        if (!soLeitura) {
+          var bx = d.createElement("button"); bx.type = "button"; bx.className = "btn-t"; bx.textContent = "Apagar";
+          bx.addEventListener("click", async function () {
+            if (!confirm("Apagar " + it.nome + "?")) return;
+            bx.disabled = true;
+            var x = await enviar("/portal/upload-apagar", { sessao: sessao, cliente: clienteId, id: it.id });
+            if (x.ok) carregarUploads(); else { bx.disabled = false; msgUp("Não consegui apagar agora.", true); }
+          });
+          ac.appendChild(bx);
+        }
+        li.appendChild(info); li.appendChild(ac); ul.appendChild(li);
+      });
+    }
+    async function enviarArquivos(arqs) {
+      var ok = 0, falhas = [];
+      for (var i = 0; i < arqs.length; i++) {
+        var f = arqs[i];
+        msgUp("Enviando " + (i + 1) + " de " + arqs.length + ": " + f.name + "…");
+        if (f.size > 8 * 1024 * 1024) { falhas.push(f.name + " (passa de 8 MB)"); continue; }
+        try {
+          var res = await fetch(API + "/portal/upload", { method: "POST", headers: { "X-Sessao": sessao, "X-Cliente": clienteId, "X-Nome": encodeURIComponent(f.name), "Content-Type": "application/octet-stream" }, body: f });
+          var j = {}; try { j = await res.json(); } catch (e) {}
+          if (res.ok && j.ok) ok++; else falhas.push(f.name + " (" + (j.erro || "erro") + ")");
+        } catch (e) { falhas.push(f.name + " (sem conexão)"); }
+      }
+      msgUp((ok ? ok + " arquivo(s) enviado(s). A Umbaúba já foi avisada. " : "") + (falhas.length ? "Não foram: " + falhas.join("; ") + "." : ""), !ok && falhas.length > 0);
+      carregarUploads();
+    }
+    $("up-btn").addEventListener("click", function () { $("up-input").click(); });
+    $("up-input").addEventListener("change", function (e) { var l = Array.prototype.slice.call(e.target.files || []); e.target.value = ""; if (l.length) enviarArquivos(l); });
+
     async function abrirCliente(c) {
       var r = await enviar("/portal/meu", { sessao: sessao, cliente: c.id });
       if (!r.ok) throw r;
-      clienteId = c.id; guardar("ub-cliente", c.id);
+      clienteId = c.id; guardar("ub-cliente", c.id); soLeitura = !!c.somenteLeitura;
       estado = r.dados;
       desenhar();
       // administrador: botão para trocar de cliente e aviso de só leitura nas áreas que não são dele
