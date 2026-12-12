@@ -857,7 +857,7 @@
         });
         ac.appendChild(bb);
         if (!soLeitura) {
-          var bx = d.createElement("button"); bx.type = "button"; bx.className = "btn-t"; bx.textContent = "Apagar";
+          var bx = d.createElement("button"); bx.type = "button"; bx.className = "btn-t up-apagar"; bx.textContent = "Apagar";
           bx.addEventListener("click", async function () {
             if (!confirm("Apagar " + it.nome + "?")) return;
             bx.disabled = true;
