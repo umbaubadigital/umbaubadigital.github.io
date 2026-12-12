@@ -361,6 +361,10 @@
         });
       } else { ct.className = "fnota"; ct.textContent = "A cópia do contrato assinado será disponibilizada aqui. Se precisar dela antes, peça ao Bruno."; }
       el.appendChild(ct);
+      /* manual de uso da Área do cliente: aparece para quem já tem pacote cadastrado */
+      var mn = d.createElement("p"); mn.className = "pacote-contrato";
+      var am = d.createElement("a"); am.className = "btn-t"; am.href = "/cliente/manual-area-do-cliente.pdf"; am.target = "_blank"; am.rel = "noopener"; am.textContent = "Manual da Área do cliente (PDF, 4 páginas)";
+      mn.appendChild(am); el.appendChild(mn);
     }
 
     /* aviso no formulário, antes de enviar */
