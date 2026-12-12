@@ -932,7 +932,7 @@ html.dlg-aberto{overflow:hidden}
 .envio h3,.arq-t{margin:0;font-size:1.3rem;line-height:1.25}
 .arq-t{margin:0 0 14px}
 .envio .fnota{margin:0;max-width:62ch;font-size:.97rem;line-height:1.55;color:#33423f}
-.envio .btn{min-height:48px}
+.envio .btn{min-height:48px;padding:0 30px;font-size:1rem;justify-content:center}
 .up-msg{padding:10px 14px;border-radius:12px;background:rgba(47,111,86,.12);color:#1f4a38;font-weight:600}
 .ups{width:100%;margin-top:6px;gap:12px}
 .ups:empty{display:none}
@@ -944,6 +944,12 @@ html.dlg-aberto{overflow:hidden}
 .up-acoes .btn-t{min-height:44px;padding:0 20px;cursor:pointer}
 .up-acoes .up-apagar{color:#a3341f;border-color:rgba(163,52,31,.4)}
 @media(max-width:560px){.envio{padding:20px 18px}.up-acoes{width:100%}.up-acoes .btn-t{flex:1}}
+/* painel de escolha da rede social (Resultados) */
+.dash-rede-sel{order:-1;flex:1 1 100%;display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid rgba(83,60,39,.15)}
+.dash-rotulo{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.dash-rede-sel .dash-redes{gap:10px}
+.dash-rede-sel .dash-redes button{font-size:1rem;padding:10px 22px;min-height:48px}
+
 
 /* =====================================================================
    tema 3 (22/11/2026): fundo branco, cartões coloridos na paleta,
