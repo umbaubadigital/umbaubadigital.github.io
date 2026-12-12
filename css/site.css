@@ -949,6 +949,9 @@ html.dlg-aberto{overflow:hidden}
 .dash-rotulo{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
 .dash-rede-sel .dash-redes{gap:10px}
 .dash-rede-sel .dash-redes button{font-size:1rem;padding:10px 22px;min-height:48px}
+.dash-rotulo em{text-transform:none;letter-spacing:0;font-style:normal;font-weight:500}
+.dash-rede-sel .dash-redes button[aria-pressed="true"]::before{content:"✓ ";font-weight:700}
+.dash-rede-sel .dash-redes .dash-todas{border-style:dashed}
 
 
 /* =====================================================================
