@@ -503,6 +503,31 @@
         sel.addEventListener("change", function () { gradeMes = sel.value; desenharGrade(); });
         lb.appendChild(sel); box.appendChild(lb);
       }
+      // plano do mês (texto): objetivo, motivo e, para cada peça, data prevista, tema, motivo e objetivo, com a miniatura (abre grande ao clicar)
+      if (m.plano) {
+        if (!d.getElementById("plano-css")) {
+          var cs = d.createElement("style"); cs.id = "plano-css";
+          cs.textContent = ".plano{margin:0 0 28px;padding:24px;border:1px solid rgba(0,0,0,.12);border-radius:14px}.plano h3{margin:0 0 14px}.plano h4{margin:18px 0 4px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.plano p{margin:0 0 6px;line-height:1.5}.plano-lista{list-style:none;margin:18px 0 0;padding:0}.plano-lista li{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid rgba(0,0,0,.12)}.plano-mini{flex:0 0 72px;width:72px;height:90px;padding:0;border:0;border-radius:6px;overflow:hidden;cursor:pointer;background:none}.plano-mini img{width:100%;height:100%;object-fit:cover;display:block}.plano-txt{flex:1;min-width:0}.plano-data{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.plano-tit{font-weight:700;margin:2px 0 6px}.plano-txt p{font-size:.92rem;margin:0 0 4px}";
+          d.head.appendChild(cs);
+        }
+        var pl = el("section", "plano"); pl.setAttribute("aria-label", "Plano do mês");
+        pl.appendChild(el("h3", "", "Plano de " + (m.mes || "o mês")));
+        [["Objetivo", m.plano.objetivo], ["Por que esse caminho", m.plano.motivo], ["Como medimos", m.plano.medicao], ["O que falta de vocês", m.plano.pendencias]].forEach(function (x) { if (x[1]) { pl.appendChild(el("h4", "", x[0])); pl.appendChild(el("p", "", x[1])); } });
+        var lista = el("ol", "plano-lista"); lista.setAttribute("aria-label", "Peças do plano");
+        m.pecas.forEach(function (p, i) {
+          if (p.formato === "documento") return;
+          var li = d.createElement("li"), mb = el("button", "plano-mini"); mb.type = "button"; mb.setAttribute("aria-label", "Abrir " + p.titulo);
+          var im = d.createElement("img"); im.src = p.capa; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; mb.appendChild(im);
+          mb.addEventListener("click", function () { abrirPeca(m.mesSlug, i, mb); });
+          var tx = el("div", "plano-txt"); tx.appendChild(el("div", "plano-data", (FORMATO_ROT[p.formato] || "Post") + " · " + quando(p).replace("Publicação prevista: ", "Previsto: ").replace("Data de publicação a combinar", "Data a combinar")));
+          tx.appendChild(el("div", "plano-tit", p.titulo));
+          if (p.motivo) tx.appendChild(el("p", "", "Por quê: " + p.motivo));
+          if (p.objetivo) tx.appendChild(el("p", "", "Objetivo: " + p.objetivo));
+          tx.appendChild(el("p", "", "Situação: " + (ST_LONGO[stDe(p)] || stDe(p))));
+          li.appendChild(mb); li.appendChild(tx); lista.appendChild(li);
+        });
+        pl.appendChild(lista); box.appendChild(pl);
+      }
       // documentos (estratégia, plano) não são peças de conteúdo: ficam numa seção própria e não entram em nenhuma contagem
       var normais = m.pecas.filter(function (p) { return p.formato !== "documento"; }), temNormais = normais.length > 0;
       var ativas = normais.filter(ehAtiva), resp = ativas.filter(function (p) { return p.status !== "pendente"; });
@@ -524,7 +549,7 @@
       }
       var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
       m.pecas.forEach(function (p, i) { if (p.formato !== "documento") ul.appendChild(itemPeca(p, i)); });
-      if (temNormais) box.appendChild(ul);
+      if (temNormais && !m.plano) box.appendChild(ul); // com plano escrito, as miniaturas ficam dentro do plano (abrem grandes ao clicar)
       // enviar a revisão: só avisa o Bruno; as respostas continuam editáveis
       var rev = m.revisao, rod = el("div", "grade-rod");
       var nota = el("p", "fnota");
