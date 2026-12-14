@@ -1015,16 +1015,27 @@
       guardar("ub-sessao", ""); guardar("ub-cliente", ""); guardar("ub-codigo", "");
       sessao = ""; clienteId = ""; estado = null; sArea.hidden = true; sLogin.hidden = false; fl.reset(); etapa("email");
     });
-    // volta sozinho se a sessão ainda vale (30 dias); se não, mostra a entrada
+    // volta sozinho se a sessão ainda vale (20 dias sem uso); só pede código de novo se sair ou ficar 20 dias sem entrar.
+    // Enquanto confere, esconde o formulário de e-mail (antes ele aparecia e a pessoa pedia outro código sem precisar).
     guardar("ub-codigo", "");
     (async function () {
       var s = ler("ub-sessao"); if (!s) return;
-      try {
-        sessao = s;
-        var r = await enviar("/auth/eu", { sessao: s });
-        if (!r.ok) throw r;
-        await escolher(r.dados.clientes || [], ler("ub-cliente"));
-      } catch (e) { sessao = ""; guardar("ub-sessao", ""); guardar("ub-cliente", ""); }
+      sessao = s;
+      sLogin.hidden = true;
+      var aviso = d.createElement("p"); aviso.className = "ub-restaurando"; aviso.setAttribute("role", "status"); aviso.textContent = "Entrando na sua área…";
+      sLogin.parentNode.insertBefore(aviso, sLogin);
+      function mostrarEntrada() { if (aviso.parentNode) aviso.parentNode.removeChild(aviso); sLogin.hidden = false; }
+      // tenta de novo se for falha de rede ou do servidor; só descarta a sessão quando o servidor diz que ela não vale (401)
+      for (var t = 0; t < 3; t++) {
+        try {
+          var r = await enviar("/auth/eu", { sessao: s });
+          if (r.ok) { if (aviso.parentNode) aviso.parentNode.removeChild(aviso); await escolher(r.dados.clientes || [], ler("ub-cliente")); sLogin.hidden = !sArea.hidden; return; }
+          if (r.status === 401) { sessao = ""; guardar("ub-sessao", ""); guardar("ub-cliente", ""); return mostrarEntrada(); }
+        } catch (e) { /* sem rede: tenta de novo */ }
+        await new Promise(function (ok) { setTimeout(ok, 1200 * (t + 1)); });
+      }
+      // não deu para conferir agora: mantém a sessão salva e deixa entrar por código, sem apagar nada
+      sessao = ""; mostrarEntrada();
     })();
     fc.addEventListener("submit", async function (e) {
       e.preventDefault();
