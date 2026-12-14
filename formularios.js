@@ -346,7 +346,7 @@
       box.hidden = false; $("res-intro").hidden = true; $("res-vazio").hidden = true;
       var primeira = !DASH.m, mn = m.dias[0].d, mx = m.dias[m.dias.length - 1].d;
       DASH.m = m;
-      if (primeira) { var rp = m.redes.filter(function (r) { return r.id === "instagram"; })[0] || m.redes[0]; DASH.redes = {}; if (rp) DASH.redes[rp.id] = true; DASH.ate = mx; var de = mx.slice(0, 8) + "01"; DASH.de = de < mn ? mn : de; } /* começa no mês atual até a última data com dado */
+      if (primeira) { DASH.redes = {}; m.redes.forEach(function (r) { DASH.redes[r.id] = true; }); /* abre com todas as redes marcadas */ DASH.ate = mx; var de = mx.slice(0, 8) + "01"; DASH.de = de < mn ? mn : de; } /* começa no mês atual até a última data com dado */
       $("dash-de").min = mn; $("dash-de").max = mx; $("dash-ate").min = mn; $("dash-ate").max = mx;
       dLigar(); dPintar();
     }
