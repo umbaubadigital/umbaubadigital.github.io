@@ -976,6 +976,26 @@ html.dlg-aberto{overflow:hidden}
 .plano-det{margin-top:28px}
 .plano-det>summary{cursor:pointer;font-weight:700;padding:12px 0}
 
+/* grade de aprovações: cartão de feed com capas pequenas, cantos arredondados, sombra e situação logo abaixo de cada capa (21/12/2026, v3) */
+#grade-apr .grade-topo{max-width:520px;margin:6px auto 10px;justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:2px}
+#grade-apr .grade-topo h3{font:500 1.5rem/1.15 var(--serif);margin:0}
+#grade-apr .grade-cont{font-size:.9rem;font-weight:500;color:var(--suave)}
+#grade-apr .barra{max-width:240px;margin:6px auto 22px;height:6px}
+#grade-apr .grade-pecas{max-width:520px;margin:0 auto;padding:16px 14px 10px;gap:16px 10px;background:#fffdf8;border:1px solid rgba(3,29,28,.12);border-radius:26px;box-shadow:0 22px 44px -26px rgba(3,29,28,.5)}
+@media (min-width:640px){#grade-apr .grade-pecas{padding:22px 20px 14px;gap:20px 14px}}
+#grade-apr .grade-pecas li{display:grid;gap:8px;justify-items:center}
+#grade-apr .peca{aspect-ratio:4/5;border-radius:12px;box-shadow:0 8px 16px -10px rgba(3,29,28,.6);transition:transform .25s ease,box-shadow .25s ease}
+#grade-apr .peca:hover{transform:translateY(-4px);box-shadow:0 16px 24px -12px rgba(3,29,28,.65)}
+#grade-apr .peca .bd-f{top:8px;right:8px}
+#grade-apr .peca-st{display:inline-flex;align-items:center;gap:5px;font:700 11px/1 var(--sans);padding:5px 10px;border-radius:999px;white-space:nowrap}
+#grade-apr .peca-st svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.peca-st.st-pendente{background:#f4ecd8;color:#5a3f0e}
+.peca-st.st-aprovado{background:#dcefdc;color:#1b4d24}
+.peca-st.st-ajuste{background:#f8e3d2;color:#7a330c}
+.peca-st.st-agendada,.peca-st.st-publicada{background:#dfe9f5;color:#17406e}
+#grade-apr .grade-rod{max-width:520px;margin:26px auto 0;justify-items:center;text-align:center}
+#grade-apr .grade-rod+.grade-topo,#grade-apr .grade-topo~.grade-topo{margin-top:44px}
+#grade-apr .plano-det{max-width:520px;margin:34px auto 0;border-top:1px solid rgba(3,29,28,.15)}
 
 /* =====================================================================
    tema 3 (22/11/2026): fundo branco, cartões coloridos na paleta,
