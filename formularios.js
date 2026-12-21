@@ -504,6 +504,7 @@
         lb.appendChild(sel); box.appendChild(lb);
       }
       // plano do mês (texto): objetivo, motivo e, para cada peça, data prevista, tema, motivo e objetivo, com a miniatura (abre grande ao clicar)
+      var planoEl = null;
       if (m.plano) {
         if (!d.getElementById("plano-css")) {
           var cs = d.createElement("style"); cs.id = "plano-css";
@@ -526,7 +527,9 @@
           tx.appendChild(el("p", "", "Situação: " + (ST_LONGO[stDe(p)] || stDe(p))));
           li.appendChild(mb); li.appendChild(tx); lista.appendChild(li);
         });
-        pl.appendChild(lista); box.appendChild(pl);
+        pl.appendChild(lista);
+        // o plano fica recolhido no fim da página: a grade (feed) é o que aparece primeiro
+        planoEl = el("details", "plano-det"); planoEl.appendChild(el("summary", "", "Ver o plano de " + (m.mes || "o mês"))); planoEl.appendChild(pl);
       }
       // documentos (estratégia, plano) não são peças de conteúdo: ficam numa seção própria e não entram em nenhuma contagem
       var normais = m.pecas.filter(function (p) { return p.formato !== "documento"; }), temNormais = normais.length > 0;
@@ -534,7 +537,6 @@
       var topo = el("div", "grade-topo");
       topo.appendChild(el("h3", "", m.titulo || m.mes));
       topo.appendChild(el("p", "grade-cont", resp.length + " de " + ativas.length + " respondidas"));
-      if (temNormais) box.appendChild(topo);
       var barra = el("div", "barra"); var bi = d.createElement("i"); bi.style.width = (ativas.length ? Math.round(resp.length / ativas.length * 100) : 0) + "%"; barra.appendChild(bi); if (temNormais) box.appendChild(barra);
       function itemPeca(p, i) {
         var s = stDe(p), li = d.createElement("li"), b = el("button", "peca st-" + s);
@@ -548,8 +550,11 @@
         li.appendChild(b); return li;
       }
       var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
-      m.pecas.forEach(function (p, i) { if (p.formato !== "documento") ul.appendChild(itemPeca(p, i)); });
-      if (temNormais && !m.plano) box.appendChild(ul); // com plano escrito, as miniaturas ficam dentro do plano (abrem grandes ao clicar)
+      // ordem do feed: a mais recente primeiro (sem data, no fim)
+      m.pecas.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.formato !== "documento"; })
+        .sort(function (a, b) { return String(b.p.data || "0000").localeCompare(String(a.p.data || "0000")); })
+        .forEach(function (x) { ul.appendChild(itemPeca(x.p, x.i)); });
+      if (temNormais) box.appendChild(ul);
       // enviar a revisão: só avisa o Bruno; as respostas continuam editáveis
       var rev = m.revisao, rod = el("div", "grade-rod");
       var nota = el("p", "fnota");
@@ -569,6 +574,7 @@
         m.pecas.forEach(function (p, i) { if (p.formato === "documento") ul2.appendChild(itemPeca(p, i)); });
         box.appendChild(ul2);
       }
+      if (planoEl) box.appendChild(planoEl);
       return pendTotal;
     }
     async function enviarRevisao(m, bt) {
