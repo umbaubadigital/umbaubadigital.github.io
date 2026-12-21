@@ -537,6 +537,7 @@
       var topo = el("div", "grade-topo");
       topo.appendChild(el("h3", "", m.titulo || m.mes));
       topo.appendChild(el("p", "grade-cont", resp.length + " de " + ativas.length + " respondidas"));
+      if (temNormais) box.appendChild(topo);
       var barra = el("div", "barra"); var bi = d.createElement("i"); bi.style.width = (ativas.length ? Math.round(resp.length / ativas.length * 100) : 0) + "%"; barra.appendChild(bi); if (temNormais) box.appendChild(barra);
       function itemPeca(p, i) {
         var s = stDe(p), li = d.createElement("li"), b = el("button", "peca st-" + s);
@@ -545,9 +546,9 @@
         var img = d.createElement("img"); img.src = p.capa; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 1080; img.height = 1350;
         b.appendChild(img);
         var f = p.formato || "post"; b.appendChild(selo("bd-f", f, (FORMATO_ROT[f] || "Post")));
-        b.appendChild(selo("bd-s", s, ST_ROT[s] || s));
+
         b.addEventListener("click", function () { abrirPeca(m.mesSlug, i, b); });
-        li.appendChild(b); return li;
+        li.appendChild(b); li.appendChild(selo("peca-st st-" + s, s, ST_ROT[s] || s)); return li;
       }
       var ul = el("ul", "grade-pecas"); ul.setAttribute("aria-label", "Peças de " + m.mes);
       // ordem do feed: a mais recente primeiro (sem data, no fim)
