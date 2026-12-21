@@ -966,6 +966,16 @@ html.dlg-aberto{overflow:hidden}
 .dash-op input{width:20px;height:20px;accent-color:var(--folhagem);flex:none;cursor:pointer}
 .dash-op-todas{font-weight:700;border-bottom:1px solid rgba(83,60,39,.15);border-radius:12px 12px 0 0;margin-bottom:4px}
 
+/* aprovações no formato do perfil do Instagram (21/12/2026): cabeçalho, aba da grade e tiles 3:4 colados */
+.grade-pecas{margin-top:0;gap:2px}
+@media (min-width:640px){.grade-pecas{gap:4px}}
+.peca{aspect-ratio:3/4;border-radius:0}
+.peca .bd-f{top:7px;right:7px;padding:0;background:none;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.peca .bd-f svg{width:20px;height:20px}
+.peca .bd-f span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.plano-det{margin-top:28px}
+.plano-det>summary{cursor:pointer;font-weight:700;padding:12px 0}
+
 
 /* =====================================================================
    tema 3 (22/11/2026): fundo branco, cartões coloridos na paleta,
