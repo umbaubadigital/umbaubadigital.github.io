@@ -977,7 +977,7 @@ html.dlg-aberto{overflow:hidden}
 .plano-det>summary{cursor:pointer;font-weight:700;padding:12px 0}
 
 /* grade de aprovações: cartão de feed com capas pequenas, cantos arredondados, sombra e situação logo abaixo de cada capa (21/12/2026, v3) */
-#grade-apr .grade-topo{max-width:520px;margin:6px auto 10px;justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:2px}
+#grade-apr .grade-topo{max-width:none;margin:6px auto 10px;justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:2px}
 #grade-apr .grade-topo h3{font:500 1.5rem/1.15 var(--serif);margin:0}
 #grade-apr .grade-cont{font-size:.9rem;font-weight:500;color:var(--suave)}
 #grade-apr .barra{max-width:240px;margin:6px auto 22px;height:6px}
@@ -993,9 +993,25 @@ html.dlg-aberto{overflow:hidden}
 .peca-st.st-aprovado{background:#dcefdc;color:#1b4d24}
 .peca-st.st-ajuste{background:#f8e3d2;color:#7a330c}
 .peca-st.st-agendada,.peca-st.st-publicada{background:#dfe9f5;color:#17406e}
-#grade-apr .grade-rod{max-width:520px;margin:26px auto 0;justify-items:center;text-align:center}
+#grade-apr .grade-rod{max-width:none;margin:26px auto 0;justify-items:center;text-align:center}
 #grade-apr .grade-rod+.grade-topo,#grade-apr .grade-topo~.grade-topo{margin-top:44px}
 #grade-apr .plano-det{max-width:520px;margin:34px auto 0;border-top:1px solid rgba(3,29,28,.15)}
+/* aprovações como página: amostra dos posts ao lado das pautas do mês (22/12/2026) */
+#grade-apr .apr-pagina{display:grid;gap:26px;align-items:start;margin-top:4px}
+@media (min-width:900px){#grade-apr .apr-pagina{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px}#grade-apr .apr-amostra{position:sticky;top:96px}}
+#grade-apr .apr-pagina .grade-pecas{max-width:none;padding:14px 12px 8px;gap:12px 8px;border-radius:22px}
+#grade-apr .apr-pagina .peca{border-radius:9px}
+#grade-apr .apr-pagina .peca.em-foco{transform:translateY(-3px);box-shadow:0 0 0 3px #c9a85e,0 14px 22px -12px rgba(3,29,28,.7)}
+#grade-apr .apr-pagina .peca-st{font-size:10px;padding:4px 8px}
+.apr-pautas-tit{margin:0 0 6px;font:600 .8rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--suave)}
+.apr-pautas-lista{list-style:none;margin:0;padding:0}
+.apr-pautas-lista li{border-top:1px solid rgba(3,29,28,.14)}
+.apr-pautas-lista li:last-child{border-bottom:1px solid rgba(3,29,28,.14)}
+.apr-pauta{display:grid;gap:4px;width:100%;text-align:left;background:none;border:0;padding:14px 4px;font:inherit;color:inherit;cursor:pointer;border-radius:10px;transition:background .2s}
+.apr-pauta:hover,.apr-pauta:focus-visible{background:rgba(201,168,94,.16)}
+.apr-pauta-data{font:700 .72rem var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#7a5a1a}
+.apr-pauta-tit{font:500 1.08rem/1.3 var(--serif)}
+.apr-pauta-txt{font-size:.9rem;line-height:1.45;color:#2f3f3d}
 
 /* =====================================================================
    tema 3 (22/11/2026): fundo branco, cartões coloridos na paleta,
