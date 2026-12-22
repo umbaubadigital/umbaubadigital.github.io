@@ -503,35 +503,32 @@
         sel.addEventListener("change", function () { gradeMes = sel.value; desenharGrade(); });
         lb.appendChild(sel); box.appendChild(lb);
       }
-      // plano do mês (texto): objetivo, motivo e, para cada peça, data prevista, tema, motivo e objetivo, com a miniatura (abre grande ao clicar)
-      var planoEl = null;
-      if (m.plano) {
-        if (!d.getElementById("plano-css")) {
-          var cs = d.createElement("style"); cs.id = "plano-css";
-          cs.textContent = ".plano{margin:0 0 28px;padding:24px;border:1px solid rgba(0,0,0,.12);border-radius:14px}.plano h3{margin:0 0 14px}.plano h4{margin:18px 0 4px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.plano p{margin:0 0 6px;line-height:1.5}.plano-lista{list-style:none;margin:18px 0 0;padding:0}.plano-lista li{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid rgba(0,0,0,.12)}.plano-mini{flex:0 0 72px;width:72px;height:90px;padding:0;border:0;border-radius:6px;overflow:hidden;cursor:pointer;background:none}.plano-mini img{width:100%;height:100%;object-fit:cover;display:block}.plano-txt{flex:1;min-width:0}.plano-data{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.plano-tit{font-weight:700;margin:2px 0 6px}.plano-txt p{font-size:.92rem;margin:0 0 4px}";
-          d.head.appendChild(cs);
-        }
-        var pl = el("section", "plano"); pl.setAttribute("aria-label", "Plano do mês");
-        pl.appendChild(el("h3", "", "Plano de " + (m.mes || "o mês")));
-        [["Objetivo", m.plano.objetivo], ["Por que esse caminho", m.plano.motivo], ["Como medimos", m.plano.medicao], ["O que falta de vocês", m.plano.pendencias]].forEach(function (x) { if (x[1]) { pl.appendChild(el("h4", "", x[0])); pl.appendChild(el("p", "", x[1])); } });
-        var lista = el("ol", "plano-lista"); lista.setAttribute("aria-label", "Peças do plano");
-        m.pecas.forEach(function (p, i) {
-          if (p.formato === "documento") return;
-          var li = d.createElement("li"), mb = el("button", "plano-mini"); mb.type = "button"; mb.setAttribute("aria-label", "Abrir " + p.titulo);
-          var im = d.createElement("img"); im.src = p.capa; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; mb.appendChild(im);
-          mb.addEventListener("click", function () { abrirPeca(m.mesSlug, i, mb); });
-          var tx = el("div", "plano-txt"); tx.appendChild(el("div", "plano-data", (FORMATO_ROT[p.formato] || "Post") + " · " + quando(p).replace("Publicação prevista: ", "Previsto: ").replace("Data de publicação a combinar", "Data a combinar")));
-          tx.appendChild(el("div", "plano-tit", p.titulo));
-          if (p.motivo) tx.appendChild(el("p", "", "Por quê: " + p.motivo));
-          if (p.objetivo) tx.appendChild(el("p", "", "Objetivo: " + p.objetivo));
-          tx.appendChild(el("p", "", "Situação: " + (ST_LONGO[stDe(p)] || stDe(p))));
-          li.appendChild(mb); li.appendChild(tx); lista.appendChild(li);
-        });
-        pl.appendChild(lista);
-        // o plano fica recolhido no fim da página: a grade (feed) é o que aparece primeiro
-        planoEl = el("details", "plano-det"); planoEl.appendChild(el("summary", "", "Ver o plano de " + (m.mes || "o mês"))); planoEl.appendChild(pl);
+      // pautas do mês: ao lado da amostra dos posts, só os textos das propostas (data, tema, por quê e objetivo de cada peça)
+      function dataCurta(p) {
+        if (!p.data) return "Data a combinar";
+        var x = String(p.data).split("-"), dt = new Date(+x[0], +x[1] - 1, +x[2]);
+        return dt.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(".", "").replace(".", "");
       }
-      // documentos (estratégia, plano) não são peças de conteúdo: ficam numa seção própria e não entram em nenhuma contagem
+      function montarPautas() {
+        var aside = el("aside", "apr-pautas"); aside.setAttribute("aria-label", "Pautas de " + m.mes);
+        aside.appendChild(el("h4", "apr-pautas-tit", "Pautas de " + (m.mes || "o mês")));
+        var ol = el("ol", "apr-pautas-lista");
+        m.pecas.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.formato !== "documento"; })
+          .sort(function (a, b) { return String(a.p.data || "9999").localeCompare(String(b.p.data || "9999")); })
+          .forEach(function (x) {
+            var p = x.p, li = d.createElement("li"), bt2 = el("button", "apr-pauta"); bt2.type = "button";
+            bt2.appendChild(el("span", "apr-pauta-data", dataCurta(p) + " · " + (FORMATO_ROT[p.formato] || "Post")));
+            bt2.appendChild(el("span", "apr-pauta-tit", p.titulo));
+            if (p.motivo) bt2.appendChild(el("span", "apr-pauta-txt", "Por quê: " + p.motivo));
+            if (p.objetivo) bt2.appendChild(el("span", "apr-pauta-txt", "Objetivo: " + p.objetivo));
+            bt2.addEventListener("click", function () { abrirPeca(m.mesSlug, x.i, bt2); });
+            var foco = function (on) { var t = box.querySelector('.peca[data-pid="' + p.id + '"]'); if (t) t.classList.toggle("em-foco", on); };
+            bt2.addEventListener("mouseenter", function () { foco(true); }); bt2.addEventListener("mouseleave", function () { foco(false); });
+            bt2.addEventListener("focus", function () { foco(true); }); bt2.addEventListener("blur", function () { foco(false); });
+            li.appendChild(bt2); ol.appendChild(li);
+          });
+        aside.appendChild(ol); return aside;
+      }      // documentos (estratégia, plano) não são peças de conteúdo: ficam numa seção própria e não entram em nenhuma contagem
       var normais = m.pecas.filter(function (p) { return p.formato !== "documento"; }), temNormais = normais.length > 0;
       var ativas = normais.filter(ehAtiva), resp = ativas.filter(function (p) { return p.status !== "pendente"; });
       var topo = el("div", "grade-topo");
@@ -555,7 +552,7 @@
       m.pecas.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.formato !== "documento"; })
         .sort(function (a, b) { return String(b.p.data || "0000").localeCompare(String(a.p.data || "0000")); })
         .forEach(function (x) { ul.appendChild(itemPeca(x.p, x.i)); });
-      if (temNormais) box.appendChild(ul);
+      if (temNormais) { var pag = el("div", "apr-pagina"), am = el("div", "apr-amostra"); am.appendChild(ul); pag.appendChild(am); pag.appendChild(montarPautas()); box.appendChild(pag); }
       // enviar a revisão: só avisa o Bruno; as respostas continuam editáveis
       var rev = m.revisao, rod = el("div", "grade-rod");
       var nota = el("p", "fnota");
@@ -575,7 +572,6 @@
         m.pecas.forEach(function (p, i) { if (p.formato === "documento") ul2.appendChild(itemPeca(p, i)); });
         box.appendChild(ul2);
       }
-      if (planoEl) box.appendChild(planoEl);
       return pendTotal;
     }
     async function enviarRevisao(m, bt) {
