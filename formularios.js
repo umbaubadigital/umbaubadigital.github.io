@@ -517,7 +517,7 @@
           .sort(function (a, b) { return String(a.p.data || "9999").localeCompare(String(b.p.data || "9999")); })
           .forEach(function (x) {
             var p = x.p, li = d.createElement("li"), bt2 = el("button", "apr-pauta"); bt2.type = "button";
-            bt2.appendChild(el("span", "apr-pauta-data", dataCurta(p) + " · " + (FORMATO_ROT[p.formato] || "Post")));
+            bt2.appendChild(el("span", "apr-pauta-data", FORMATO_ROT[p.formato] || "Post"));
             bt2.appendChild(el("span", "apr-pauta-tit", p.titulo));
             if (p.motivo) bt2.appendChild(el("span", "apr-pauta-txt", "Por quê: " + p.motivo));
             if (p.objetivo) bt2.appendChild(el("span", "apr-pauta-txt", "Objetivo: " + p.objetivo));
@@ -666,7 +666,7 @@
       dlg.querySelector(".dlg-caixa").classList.toggle("dlg-doc", f === "documento"); // documento: imagem em largura total, para as letras ficarem legíveis
       renderMedia(p);
       var cab = $("dlg-cab"); cab.innerHTML = ""; cab.appendChild(selo("bd-f", f, FORMATO_ROT[f] || "Post")); cab.appendChild(selo("bd-s st-" + s, s, ST_LONGO[s] || s));
-      $("dlg-titulo").textContent = p.titulo; $("dlg-prev").textContent = quando(p); $("dlg-leg").textContent = p.legenda || "";
+      $("dlg-titulo").textContent = p.titulo; $("dlg-prev").textContent = p.formato === "documento" ? quando(p) : ""; $("dlg-leg").textContent = p.legenda || "";
       var obs = $("dlg-obs"), ac = $("dlg-acoes"); obs.innerHTML = ""; ac.innerHTML = "";
       if (!ehAtiva(p)) {
         obs.appendChild(el("p", "fnota", "Esta peça já foi " + (p.situacao === "publicada" ? "publicada" : "agendada") + ". Para mudar algo, fale com o Bruno."));
