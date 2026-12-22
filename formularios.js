@@ -510,8 +510,8 @@
         return dt.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(".", "").replace(".", "");
       }
       function montarPautas() {
-        var aside = el("aside", "apr-pautas"); aside.setAttribute("aria-label", "Pautas de " + m.mes);
-        aside.appendChild(el("h4", "apr-pautas-tit", "Pautas de " + (m.mes || "o mês")));
+        var aside = el("aside", "apr-pautas"); aside.setAttribute("aria-label", "Pautas pré-lançamento");
+        aside.appendChild(el("h4", "apr-pautas-tit", "Pautas pré-lançamento"));
         var ol = el("ol", "apr-pautas-lista");
         m.pecas.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.formato !== "documento"; })
           .sort(function (a, b) { return String(a.p.data || "9999").localeCompare(String(b.p.data || "9999")); })
